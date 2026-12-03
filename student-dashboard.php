@@ -6,6 +6,80 @@ require_student_password_changed();
 
 $db = $GLOBALS['conn'];
 $student = current_student();
+$studentId = (int)$student['id'];
+$studentProfile = null;
+$profileErrors = [];
+$profileSuccess = (string)($_SESSION['student_profile_success'] ?? '');
+unset($_SESSION['student_profile_success']);
+if (empty($_SESSION['student_profile_csrf_token'])) {
+    $_SESSION['student_profile_csrf_token'] = bin2hex(random_bytes(32));
+}
+$studentProfileCsrfToken = $_SESSION['student_profile_csrf_token'];
+
+$profileStmt = thamani_db_prepare(
+    $db,
+    'SELECT full_name, date_of_birth, gender, nationality, lin_number, previous_school, class_level, stream,
+            guardian_name, guardian_relationship, guardian_phone, guardian_email, guardian_address,
+            emergency_name, emergency_phone, medical_notes, registered_at, profile_image_path, password_hash
+     FROM students WHERE id = ? LIMIT 1'
+);
+if ($profileStmt) {
+    thamani_db_stmt_bind_param($profileStmt, 'i', $studentId);
+    if (thamani_db_stmt_execute($profileStmt)) {
+        $profileResult = thamani_db_stmt_get_result($profileStmt);
+        $studentProfile = $profileResult ? thamani_db_fetch_assoc($profileResult) : null;
+    } else {
+        error_log('[Student Profile Fetch] ' . thamani_db_stmt_error($profileStmt));
+    }
+    thamani_db_stmt_close($profileStmt);
+} else {
+    error_log('[Student Profile Prepare] ' . thamani_db_error($db));
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'change_password') {
+    $postedToken = $_POST['csrf_token'] ?? '';
+    if (!is_string($postedToken) || !hash_equals($studentProfileCsrfToken, $postedToken)) {
+        $profileErrors[] = 'Your session expired. Refresh the page and try again.';
+    }
+
+    $currentPassword = is_string($_POST['current_password'] ?? null) ? $_POST['current_password'] : '';
+    $newPassword = is_string($_POST['new_password'] ?? null) ? $_POST['new_password'] : '';
+    $confirmPassword = is_string($_POST['confirm_password'] ?? null) ? $_POST['confirm_password'] : '';
+    if ($currentPassword === '' || $newPassword === '' || $confirmPassword === '') {
+        $profileErrors[] = 'Please complete all password fields.';
+    } elseif (strlen($newPassword) < 8) {
+        $profileErrors[] = 'Your new password must be at least 8 characters.';
+    } elseif ($newPassword !== $confirmPassword) {
+        $profileErrors[] = 'The new passwords do not match.';
+    } elseif (!$studentProfile || empty($studentProfile['password_hash']) || !password_verify($currentPassword, $studentProfile['password_hash'])) {
+        $profileErrors[] = 'The current password is incorrect.';
+    }
+
+    if (empty($profileErrors)) {
+        $passwordHash = password_hash($newPassword, PASSWORD_DEFAULT);
+        $passwordUpdate = thamani_db_prepare($db, 'UPDATE students SET password_hash = ?, must_change_password = 0 WHERE id = ?');
+        if (!$passwordUpdate) {
+            error_log('[Student Profile Password Prepare] ' . thamani_db_error($db));
+            $profileErrors[] = 'Database error while saving your password. Please try again.';
+        } else {
+            thamani_db_stmt_bind_param($passwordUpdate, 'si', $passwordHash, $studentId);
+            $passwordSaved = thamani_db_stmt_execute($passwordUpdate);
+            if (!$passwordSaved) {
+                error_log('[Student Profile Password Update] ' . thamani_db_stmt_error($passwordUpdate));
+            }
+            thamani_db_stmt_close($passwordUpdate);
+            if (!$passwordSaved) {
+                $profileErrors[] = 'Your password could not be updated. Please try again.';
+            } else {
+                $_SESSION['student_must_change_password'] = 0;
+                $_SESSION['student_profile_success'] = 'Your password was updated successfully.';
+                header('Location: student-dashboard.php?view=profile#view-profile');
+                exit;
+            }
+        }
+    }
+}
+
 $hour    = (int)date('G');
 $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
 
@@ -430,10 +504,10 @@ function formatSize($bytes) {
                        class="px-4 py-2 rounded-md text-sm font-bold text-gray-700 bg-gray-100 hover:bg-brand-green hover:text-white transition-colors flex items-center gap-1.5 shadow-sm">
                         <i data-lucide="globe" class="w-4 h-4"></i> Main Website
                     </a>
-                    <a href="student-change-password.php"
+                    <button type="button" onclick="switchStudentView('profile');"
                        class="px-4 py-2 rounded-md text-sm font-bold text-brand-green bg-brand-lightGreen hover:bg-brand-green hover:text-white transition-colors flex items-center gap-1.5">
-                        <i data-lucide="key-round" class="w-4 h-4"></i> Password
-                    </a>
+                        <i data-lucide="user-round" class="w-4 h-4"></i> Profile
+                    </button>
                     <a href="student_logout.php"
                        class="px-4 py-2 rounded-md text-sm font-bold text-white bg-brand-maroon hover:bg-red-900 transition-colors flex items-center gap-1.5">
                         <i data-lucide="log-out" class="w-4 h-4"></i> Logout
@@ -519,6 +593,17 @@ function formatSize($bytes) {
                             Bal: UGX <?= number_format((float)($studentFeeSummary['balance'] ?? 0)) ?>
                         <?php endif; ?>
                     </div>
+                </div>
+            </button>
+
+            <button type="button" onclick="switchStudentView('profile');" data-view="profile"
+                    class="feature-card bg-white p-6 rounded-2xl shadow-sm border-2 border-gray-100 hover:shadow-md hover:border-brand-green/30 transition-all text-left group flex items-start gap-4">
+                <div class="w-12 h-12 rounded-xl flex items-center justify-center bg-brand-green/10 text-brand-green flex-shrink-0 card-icon-wrap transition-colors">
+                    <i data-lucide="user-round" class="w-6 h-6 card-icon"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="font-bold text-brand-green text-lg card-title">My Profile</div>
+                    <div class="text-xs text-gray-500 mt-0.5 card-desc">Personal details and account settings</div>
                 </div>
             </button>
         </div>
@@ -1157,6 +1242,95 @@ function formatSize($bytes) {
             </div>
         </div>
 
+        <div id="view-profile" class="student-view hidden space-y-6">
+            <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-gray-100">
+                <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5 border-b border-gray-100 pb-6">
+                    <?php if (!empty($studentProfile['profile_image_path'])): ?>
+                        <img src="<?= htmlspecialchars((string)$studentProfile['profile_image_path']) ?>" alt="Your profile picture" class="h-28 w-28 rounded-full object-cover border-4 border-brand-lightGreen shadow-sm">
+                    <?php else: ?>
+                        <div class="h-28 w-28 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center border-4 border-brand-lightGreen"><i data-lucide="user-round" class="w-12 h-12"></i></div>
+                    <?php endif; ?>
+                    <div class="text-center sm:text-left">
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-brand-maroon">Student Profile</span>
+                        <h2 class="text-2xl font-black text-brand-green mt-1"><?= htmlspecialchars((string)($studentProfile['full_name'] ?? $student['name'])) ?></h2>
+                        <p class="text-sm text-gray-500 mt-1"><?= htmlspecialchars((string)($studentProfile['class_level'] ?? $studentClass)) ?> · <?= htmlspecialchars((string)($studentProfile['stream'] ?? $studentStream)) ?></p>
+                        <p class="text-xs text-gray-500 mt-1">Profile pictures are managed by the school administration.</p>
+                    </div>
+                </div>
+
+                <?php if ($profileSuccess !== ''): ?>
+                    <div class="mt-5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"><?= htmlspecialchars($profileSuccess) ?></div>
+                <?php endif; ?>
+                <?php if (!empty($profileErrors)): ?>
+                    <div class="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                        <ul class="list-disc pl-5"><?php foreach ($profileErrors as $profileError): ?><li><?= htmlspecialchars($profileError) ?></li><?php endforeach; ?></ul>
+                    </div>
+                <?php endif; ?>
+                <?php if (!$studentProfile): ?>
+                    <p class="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">Your profile details could not be loaded. Please contact the school administration.</p>
+                <?php else: ?>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 py-6">
+                        <section>
+                            <h3 class="font-bold text-gray-900 mb-3">Personal and school details</h3>
+                            <dl class="space-y-2 text-sm">
+                                <?php foreach ([
+                                    'LIN / UNEB Index' => $studentProfile['lin_number'] ?? '',
+                                    'Date of birth' => $studentProfile['date_of_birth'] ?? '',
+                                    'Gender' => $studentProfile['gender'] ?? '',
+                                    'Nationality' => $studentProfile['nationality'] ?? '',
+                                    'Previous school' => $studentProfile['previous_school'] ?? '',
+                                    'Date registered' => $studentProfile['registered_at'] ?? '',
+                                ] as $detailLabel => $detailValue): ?>
+                                    <div class="flex justify-between gap-4 border-b border-gray-100 py-2"><dt class="text-gray-500"><?= htmlspecialchars($detailLabel) ?></dt><dd class="text-right font-semibold text-gray-900"><?= htmlspecialchars((string)($detailValue ?: 'Not provided')) ?></dd></div>
+                                <?php endforeach; ?>
+                            </dl>
+                        </section>
+                        <section>
+                            <h3 class="font-bold text-gray-900 mb-3">Family and emergency contacts</h3>
+                            <dl class="space-y-2 text-sm">
+                                <?php foreach ([
+                                    'Guardian' => $studentProfile['guardian_name'] ?? '',
+                                    'Relationship' => $studentProfile['guardian_relationship'] ?? '',
+                                    'Guardian phone' => $studentProfile['guardian_phone'] ?? '',
+                                    'Guardian email' => $studentProfile['guardian_email'] ?? '',
+                                    'Guardian address' => $studentProfile['guardian_address'] ?? '',
+                                    'Emergency contact' => $studentProfile['emergency_name'] ?? '',
+                                    'Emergency phone' => $studentProfile['emergency_phone'] ?? '',
+                                    'Medical notes' => $studentProfile['medical_notes'] ?? '',
+                                ] as $detailLabel => $detailValue): ?>
+                                    <div class="flex justify-between gap-4 border-b border-gray-100 py-2"><dt class="text-gray-500"><?= htmlspecialchars($detailLabel) ?></dt><dd class="max-w-[65%] text-right font-semibold text-gray-900"><?= htmlspecialchars((string)($detailValue ?: 'Not provided')) ?></dd></div>
+                                <?php endforeach; ?>
+                            </dl>
+                        </section>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-gray-100 pt-6">
+                        <a href="#" onclick="switchStudentView('reports'); return false;" class="rounded-xl border border-gray-200 p-4 hover:border-brand-green">
+                            <span class="font-bold text-brand-green">Academic reports</span>
+                            <span class="block text-xs text-gray-500 mt-1">View your marks and published report cards.</span>
+                        </a>
+                        <a href="#" onclick="switchStudentView('fees'); return false;" class="rounded-xl border border-gray-200 p-4 hover:border-brand-green">
+                            <span class="font-bold text-brand-green">School fees</span>
+                            <span class="block text-xs text-gray-500 mt-1">Review your balances, payments, and receipts.</span>
+                        </a>
+                    </div>
+
+                    <form method="post" action="student-dashboard.php?view=profile#view-profile" class="mt-6 max-w-xl rounded-2xl border border-gray-200 p-5">
+                        <h3 class="font-bold text-gray-900">Change your password</h3>
+                        <p class="text-xs text-gray-500 mt-1 mb-4">Use at least 8 characters for your new password.</p>
+                        <input type="hidden" name="action" value="change_password">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($studentProfileCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                        <div class="space-y-3">
+                            <input type="password" name="current_password" required autocomplete="current-password" placeholder="Current password" class="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm">
+                            <input type="password" name="new_password" required minlength="8" autocomplete="new-password" placeholder="New password" class="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm">
+                            <input type="password" name="confirm_password" required minlength="8" autocomplete="new-password" placeholder="Confirm new password" class="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm">
+                            <button type="submit" class="rounded-lg bg-brand-green px-5 py-3 text-sm font-bold text-white hover:bg-brand-darkGreen">Save new password</button>
+                        </div>
+                    </form>
+                <?php endif; ?>
+            </div>
+        </div>
+
     </main>
 
     <footer class="bg-brand-green text-white pt-10 pb-8 mt-auto border-t-4 border-brand-gold">
@@ -1186,6 +1360,11 @@ function formatSize($bytes) {
             // Scroll a bit so the tab is visible
             document.getElementById('feature-cards')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             lucide.createIcons();
+        }
+
+        const requestedStudentView = new URLSearchParams(window.location.search).get('view');
+        if (['overview', 'reports', 'library', 'timetable', 'fees', 'profile'].includes(requestedStudentView)) {
+            switchStudentView(requestedStudentView);
         }
 
         function showTermMarks(templateId) {

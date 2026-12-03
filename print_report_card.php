@@ -35,7 +35,7 @@ if ($studentId <= 0) {
 
 // Fetch Student details
 $student = null;
-$sStmt = thamani_db_prepare($conn, "SELECT id, full_name, lin_number, gender, class_level, stream, previous_school, guardian_name, guardian_phone FROM students WHERE id = ? LIMIT 1");
+$sStmt = thamani_db_prepare($conn, "SELECT id, full_name, lin_number, gender, class_level, stream, previous_school, guardian_name, guardian_phone, profile_image_path FROM students WHERE id = ? LIMIT 1");
 if ($sStmt) {
     thamani_db_stmt_bind_param($sStmt, "i", $studentId);
     thamani_db_stmt_execute($sStmt);
@@ -544,7 +544,7 @@ $reportFileName = 'Thamani_Report_Card_' . ($safeStudentName !== '' ? $safeStude
 
             <!-- Passport Photo -->
             <div class="photo-box">
-                <img src="student_placeholder.png" alt="Student Passport" class="student-photo" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'105\' height=\'125\' viewBox=\'0 0 105 125\' fill=\'%23f3f4f6\'><rect width=\'105\' height=\'125\' fill=\'%23e5e7eb\'/><circle cx=\'52.5\' cy=\'45\' r=\'25\' fill=\'%239ca3af\'/><path d=\'M15 115 C15 80, 90 80, 90 115 Z\' fill=\'%239ca3af\'/></svg>';">
+                <img src="<?= !empty($student['profile_image_path']) ? htmlspecialchars((string)$student['profile_image_path'], ENT_QUOTES, 'UTF-8') : 'student_placeholder.png' ?>" alt="Student Passport" class="student-photo" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'105\' height=\'125\' viewBox=\'0 0 105 125\' fill=\'%23f3f4f6\'><rect width=\'105\' height=\'125\' fill=\'%23e5e7eb\'/><circle cx=\'52.5\' cy=\'45\' r=\'25\' fill=\'%239ca3af\'/><path d=\'M15 115 C15 80, 90 80, 90 115 Z\' fill=\'%239ca3af\'/></svg>';">
             </div>
         </div>
 

@@ -38,3 +38,6 @@ gallery_images/*
 library/*
 !library/.gitkeep
 uploads/*
+!uploads/student_profiles/
+uploads/student_profiles/*
+!uploads/student_profiles/.htaccess

@@ -45,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $errors[] = 'The password could not be updated. Please try again.';
                     } else {
                         $_SESSION['student_must_change_password'] = 0;
-                        header('Location: student-dashboard.php');
+                        header('Location: student-dashboard.php?view=profile#view-profile');
                         exit;
                     }
                 } else {

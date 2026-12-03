@@ -49,6 +49,22 @@ $enrolledStudents= safeCount($conn, "SELECT COUNT(*) FROM students WHERE status 
 $rejectedStudents= safeCount($conn, "SELECT COUNT(*) FROM students WHERE status = 'Rejected'");
 $totalTeachers   = safeCount($conn, "SELECT COUNT(*) FROM teachers");
 
+$profileStudents = [];
+$profileStudentsRes = thamani_db_query(
+    $conn,
+    "SELECT id, full_name, date_of_birth, gender, nationality, lin_number, previous_school, class_level, stream,
+            guardian_name, guardian_relationship, guardian_phone, guardian_email, guardian_address,
+            emergency_name, emergency_phone, medical_notes, registered_at, profile_image_path
+     FROM students
+     WHERE status = 'Enrolled'
+     ORDER BY class_level ASC, full_name ASC"
+);
+if ($profileStudentsRes) {
+    while ($r = thamani_db_fetch_assoc($profileStudentsRes)) $profileStudents[] = $r;
+} else {
+    error_log('[Admin Student Profiles Fetch] ' . thamani_db_error($conn));
+}
+
 $allStudents = [];
 $rs = thamani_db_query($conn, "SELECT id, full_name, date_of_birth, gender, nationality, lin_number, previous_school, class_level, stream, guardian_name, guardian_relationship, guardian_phone, guardian_email, guardian_address, guardian_occupation, emergency_name, emergency_phone, medical_notes, academic_doc_path, recommendation_doc_path, medical_doc_path, status, registered_at FROM students ORDER BY registered_at DESC");
 if ($rs) while ($r = thamani_db_fetch_assoc($rs)) $allStudents[] = $r;
@@ -201,11 +217,16 @@ if (empty($_SESSION['calendar_events_csrf_token'])) {
     $_SESSION['calendar_events_csrf_token'] = bin2hex(random_bytes(32));
 }
 $calendarEventsCsrfToken = $_SESSION['calendar_events_csrf_token'];
+if (empty($_SESSION['student_profiles_csrf_token'])) {
+    $_SESSION['student_profiles_csrf_token'] = bin2hex(random_bytes(32));
+}
+$studentProfilesCsrfToken = $_SESSION['student_profiles_csrf_token'];
 
 $allowedAdminTabs = [
     'tab-admin-overview',
     'tab-admin-teachers',
     'tab-admin-enrollment',
+    'tab-admin-student-profiles',
     'tab-admin-fees',
     'tab-admin-alumni',
     'tab-admin-calendar',
@@ -488,6 +509,9 @@ if (!empty($_SESSION['admin_flash'])) {
                 </button>
                 <button onclick="switchAdminTab('tab-admin-enrollment');" id="btn-tab-admin-enrollment" class="tab-btn <?= $activeAdminTab === 'tab-admin-enrollment' ? 'active text-gray-900 bg-white shadow-sm' : 'text-gray-700 hover:text-gray-900 hover:bg-white/70' ?> px-6 py-3 rounded-xl text-xs font-bold transition-all flex items-center gap-2">
                     <i data-lucide="user-plus" class="w-4 h-4"></i> Enrollments (<?= $totalStudents ?>)
+                </button>
+                <button onclick="switchAdminTab('tab-admin-student-profiles');" id="btn-tab-admin-student-profiles" class="tab-btn <?= $activeAdminTab === 'tab-admin-student-profiles' ? 'active text-gray-900 bg-white shadow-sm' : 'text-gray-700 hover:text-gray-900 hover:bg-white/70' ?> px-6 py-3 rounded-xl text-xs font-bold transition-all flex items-center gap-2">
+                    <i data-lucide="contact-round" class="w-4 h-4"></i> Student Profiles (<?= count($profileStudents) ?>)
                 </button>
                 <button onclick="switchAdminTab('tab-admin-fees');" id="btn-tab-admin-fees" class="tab-btn <?= $activeAdminTab === 'tab-admin-fees' ? 'active text-gray-900 bg-white shadow-sm' : 'text-gray-700 hover:text-gray-900 hover:bg-white/70' ?> px-6 py-3 rounded-xl text-xs font-bold transition-all flex items-center gap-2">
                     <i data-lucide="wallet-cards" class="w-4 h-4"></i> Fees
@@ -1143,6 +1167,89 @@ if (!empty($_SESSION['admin_flash'])) {
                             </tbody>
                         </table>
                     </div>
+                </div>
+            </div>
+
+            <div id="tab-admin-student-profiles" class="admin-tab-content <?= $activeAdminTab === 'tab-admin-student-profiles' ? '' : 'hidden' ?> space-y-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <div class="mb-6 border-b border-gray-100 pb-4">
+                        <h3 class="text-xl font-black text-gray-900 flex items-center gap-2">
+                            <i data-lucide="contact-round" class="w-6 h-6 text-amber-600"></i> Enrolled Student Profiles
+                        </h3>
+                        <p class="text-xs text-gray-500 mt-1">View enrolled student details and add or replace their profile picture. Only enrolled students are listed.</p>
+                    </div>
+                    <?php if (!$profileStudentsRes): ?>
+                        <p class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">Student profiles could not be loaded. Please refresh or contact ICT.</p>
+                    <?php elseif (empty($profileStudents)): ?>
+                        <p class="rounded-xl border border-dashed border-gray-200 px-4 py-8 text-center text-sm text-gray-500">There are no enrolled students to display.</p>
+                    <?php else: ?>
+                        <div class="overflow-x-auto">
+                            <table class="w-full min-w-[900px] text-left text-sm">
+                                <thead>
+                                    <tr class="bg-gray-100 text-gray-700 text-xs uppercase">
+                                        <th class="p-3">Student</th>
+                                        <th class="p-3">Class / Stream</th>
+                                        <th class="p-3">LIN</th>
+                                        <th class="p-3">Guardian contact</th>
+                                        <th class="p-3">Profile picture</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100">
+                                    <?php foreach ($profileStudents as $profileStudent): ?>
+                                        <tr class="align-top hover:bg-gray-50">
+                                            <td class="p-3">
+                                                <div class="font-bold text-gray-900"><?= htmlspecialchars((string)$profileStudent['full_name']) ?></div>
+                                                <details class="mt-2 text-xs">
+                                                    <summary class="cursor-pointer font-semibold text-green-800">Full student details</summary>
+                                                    <dl class="mt-2 space-y-1 text-gray-600">
+                                                        <?php foreach ([
+                                                            'Date of birth' => $profileStudent['date_of_birth'] ?? '',
+                                                            'Gender' => $profileStudent['gender'] ?? '',
+                                                            'Nationality' => $profileStudent['nationality'] ?? '',
+                                                            'Previous school' => $profileStudent['previous_school'] ?? '',
+                                                            'Guardian relationship' => $profileStudent['guardian_relationship'] ?? '',
+                                                            'Guardian email' => $profileStudent['guardian_email'] ?? '',
+                                                            'Guardian address' => $profileStudent['guardian_address'] ?? '',
+                                                            'Emergency contact' => $profileStudent['emergency_name'] ?? '',
+                                                            'Emergency phone' => $profileStudent['emergency_phone'] ?? '',
+                                                            'Medical notes' => $profileStudent['medical_notes'] ?? '',
+                                                            'Registered' => $profileStudent['registered_at'] ?? '',
+                                                        ] as $detailLabel => $detailValue): ?>
+                                                            <div><dt class="inline font-semibold"><?= htmlspecialchars($detailLabel) ?>:</dt> <dd class="inline"><?= htmlspecialchars((string)($detailValue ?: 'Not provided')) ?></dd></div>
+                                                        <?php endforeach; ?>
+                                                    </dl>
+                                                </details>
+                                            </td>
+                                            <td class="p-3"><?= htmlspecialchars((string)($profileStudent['class_level'] ?? '')) ?> · <?= htmlspecialchars((string)($profileStudent['stream'] ?? '')) ?></td>
+                                            <td class="p-3 font-mono text-xs"><?= htmlspecialchars((string)($profileStudent['lin_number'] ?? '—')) ?></td>
+                                            <td class="p-3">
+                                                <div><?= htmlspecialchars((string)($profileStudent['guardian_name'] ?? '—')) ?></div>
+                                                <div class="text-xs text-gray-500"><?= htmlspecialchars((string)($profileStudent['guardian_phone'] ?? '')) ?></div>
+                                            </td>
+                                            <td class="p-3">
+                                                <div class="flex items-center gap-3">
+                                                    <?php if (!empty($profileStudent['profile_image_path'])): ?>
+                                                        <img src="<?= htmlspecialchars((string)$profileStudent['profile_image_path']) ?>" alt="Profile of <?= htmlspecialchars((string)$profileStudent['full_name']) ?>" class="h-14 w-14 rounded-full object-cover border border-gray-200">
+                                                    <?php else: ?>
+                                                        <div class="h-14 w-14 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center"><i data-lucide="user-round" class="w-6 h-6"></i></div>
+                                                    <?php endif; ?>
+                                                    <form action="admin_upload_student_profile.php" method="post" enctype="multipart/form-data" class="student-profile-picture-form flex flex-col gap-2">
+                                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($studentProfilesCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                                        <input type="hidden" name="student_id" value="<?= (int)$profileStudent['id'] ?>">
+                                                        <label class="text-[11px] font-semibold text-gray-600">Choose a picture (JPEG, PNG, or WebP; up to 5 MB). It will be resized to fit 360 × 450 px and compressed before saving.</label>
+                                                        <input type="file" name="profile_picture" accept="image/jpeg,image/png,image/webp" required class="max-w-[230px] text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-xs file:font-bold">
+                                                        <button type="submit" class="inline-flex w-fit items-center gap-1.5 rounded-lg bg-green-800 px-3 py-2 text-xs font-bold text-black hover:bg-green-900">
+                                                            <i data-lucide="save" class="w-3.5 h-3.5"></i> Save Picture
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
 
@@ -3450,6 +3557,7 @@ if (!empty($_SESSION['admin_flash'])) {
                 'tab-admin-overview',
                 'tab-admin-teachers',
                 'tab-admin-enrollment',
+                'tab-admin-student-profiles',
                 'tab-admin-fees',
                 'tab-admin-alumni',
                 'tab-admin-calendar',
@@ -4044,6 +4152,78 @@ if (!empty($_SESSION['admin_flash'])) {
             }
             openModal('modal-view-timetable-matrix');
         }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.student-profile-picture-form').forEach((form) => {
+                const input = form.querySelector('input[name="profile_picture"]');
+                const submitButton = form.querySelector('button[type="submit"]');
+
+                form.addEventListener('submit', async (event) => {
+                    if (form.dataset.picturePrepared === 'true') return;
+
+                    event.preventDefault();
+                    const file = input.files[0];
+                    if (!file) return;
+
+                    submitButton.disabled = true;
+                    let bitmap;
+                    try {
+                        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+                            throw new Error('Choose a JPEG, PNG, or WebP picture.');
+                        }
+                        if (file.size > 5 * 1024 * 1024) {
+                            throw new Error('The picture must be 5 MB or smaller.');
+                        }
+                        if (typeof createImageBitmap !== 'function' || typeof DataTransfer !== 'function') {
+                            throw new Error('Your browser does not support picture resizing. Please use an updated browser.');
+                        }
+
+                        bitmap = await createImageBitmap(file);
+                        const scale = Math.min(360 / bitmap.width, 450 / bitmap.height, 1);
+                        const width = Math.max(1, Math.round(bitmap.width * scale));
+                        const height = Math.max(1, Math.round(bitmap.height * scale));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const context = canvas.getContext('2d');
+                        if (!context) throw new Error('Your browser could not prepare this picture.');
+
+                        context.fillStyle = '#fff';
+                        context.fillRect(0, 0, width, height);
+                        context.drawImage(bitmap, 0, 0, width, height);
+
+                        let compressedPicture;
+                        for (const quality of [0.82, 0.72, 0.62, 0.52]) {
+                            compressedPicture = await new Promise((resolve) => {
+                                canvas.toBlob(resolve, 'image/jpeg', quality);
+                            });
+                            if (!compressedPicture) throw new Error('Your browser could not compress this picture.');
+                            if (compressedPicture.size <= 200 * 1024) break;
+                        }
+                        if (compressedPicture.size > 200 * 1024) {
+                            throw new Error('This picture could not be compressed enough. Please choose another picture.');
+                        }
+
+                        const compressedFile = new File(
+                            [compressedPicture],
+                            file.name.replace(/\.[^.]+$/, '') + '.jpg',
+                            { type: 'image/jpeg', lastModified: Date.now() }
+                        );
+                        const transfer = new DataTransfer();
+                        transfer.items.add(compressedFile);
+                        input.files = transfer.files;
+                        form.dataset.picturePrepared = 'true';
+                        form.submit();
+                    } catch (error) {
+                        console.error('Student profile picture preparation failed:', error);
+                        alert(error.message || 'The picture could not be prepared. Please try again.');
+                        submitButton.disabled = false;
+                    } finally {
+                        if (bitmap && typeof bitmap.close === 'function') bitmap.close();
+                    }
+                });
+            });
+        });
     </script>
 
     <!-- MODAL: CREATE REPORTING WINDOW -->
