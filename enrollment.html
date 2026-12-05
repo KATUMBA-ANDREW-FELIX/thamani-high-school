@@ -30,7 +30,7 @@
         }
     </style>
 </head>
-<body class="bg-gray-50 text-gray-900 font-sans flex flex-col min-h-screen">
+<body class="bg-gray-50 text-gray-900 font-sans flex flex-col min-h-screen" data-session-logout="<?= !empty($_SESSION['student_id']) ? 'student_logout.php' : (!empty($_SESSION['teacher_id']) ? 'teacher_logout.php' : (!empty($_SESSION['admin_id']) ? 'admin_logout.php' : '')) ?>">
 
     <!-- Page Loader -->
     <div id="page-loader">
@@ -96,6 +96,7 @@
             <a href="gallery.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Gallery</a>
             <a href="calendar.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Calendar & Fees</a>
             <a href="alumni.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Achievements & Alumni</a>
+            <a href="map.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Campus Map</a>
             <a href="login.php" class="block px-3 py-2 rounded-md text-base font-bold text-white bg-brand-green hover:bg-brand-darkGreen">Portal Login</a>
         </div>
     </nav>
@@ -219,17 +220,8 @@
                                     <?php endforeach; ?>
                                 </select>
                             </div>
-
-                            <div>
-                                <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Preferred Stream <span class="text-brand-maroon">*</span></label>
-                                <select name="stream" required class="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-brand-green focus:outline-none">
-                                    <option value="">— Select Stream —</option>
-                                    <?php foreach (['North','South','East','West'] as $s): ?>
-                                        <option value="<?= $s ?>" <?= (($_POST['stream'] ?? '') === $s) ? 'selected' : '' ?>><?= $s ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
                         </div>
+                        <p class="text-xs text-gray-500 mt-3">The school administration assigns each student’s stream after reviewing the application.</p>
                     </div>
 
                     <!-- SECTION 3: PARENT / GUARDIAN -->
@@ -261,9 +253,9 @@
 
                             <div>
                                 <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Phone Number <span class="text-brand-maroon">*</span></label>
-                                <input type="tel" name="guardian_phone" required maxlength="20"
+                                <input type="tel" name="guardian_phone" required maxlength="10" inputmode="numeric" pattern="[0-9]{10}" autocomplete="tel-national"
                                        value="<?= htmlspecialchars($_POST['guardian_phone'] ?? '', ENT_QUOTES) ?>"
-                                       placeholder="+256 770 000 000"
+                                       placeholder="0770000000"
                                        class="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-brand-green focus:outline-none">
                             </div>
 
@@ -312,9 +304,9 @@
 
                             <div>
                                 <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Emergency Contact Phone</label>
-                                <input type="tel" name="emergency_phone" maxlength="20"
+                                <input type="tel" name="emergency_phone" maxlength="10" inputmode="numeric" pattern="[0-9]{10}" autocomplete="tel-national"
                                        value="<?= htmlspecialchars($_POST['emergency_phone'] ?? '', ENT_QUOTES) ?>"
-                                       placeholder="+256 770 000 000"
+                                       placeholder="0770000000"
                                        class="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-brand-green focus:outline-none">
                             </div>
 
@@ -401,7 +393,7 @@
                         <li><a href="library.php" class="hover:text-brand-gold transition-colors">Digital Library</a></li>
                         <li><a href="calendar.php" class="hover:text-brand-gold transition-colors">Academic Calendar</a></li>
                         <li><a href="alumni.php" class="hover:text-brand-gold transition-colors">Alumni Network</a></li>
-                        <li><a href="login.php" class="hover:text-brand-gold transition-colors">Teacher Portal</a></li>
+                        <li><a href="login.php" class="hover:text-brand-gold transition-colors">Portal Login</a></li>
                     </ul>
                 </div>
                 <div>
@@ -423,6 +415,16 @@
     <script src="app.js"></script>
     <script>
         lucide.createIcons();
+        document.querySelectorAll('input[name="guardian_phone"], input[name="emergency_phone"]').forEach(function (field) {
+            field.value = field.value.replace(/[^0-9]/g, '').slice(0, 10);
+            field.addEventListener('beforeinput', function (event) {
+                if (event.data && /[^0-9]/.test(event.data)) event.preventDefault();
+            });
+            field.addEventListener('input', function () {
+                var digitsOnly = field.value.replace(/[^0-9]/g, '').slice(0, 10);
+                if (field.value !== digitsOnly) field.value = digitsOnly;
+            });
+        });
         window.addEventListener('load', () => {
             setTimeout(() => document.getElementById('page-loader')?.classList.add('hidden'), 400);
         });

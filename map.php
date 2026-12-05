@@ -28,7 +28,7 @@ $logoutLink = $isStudent ? 'student_logout.php' : ($isTeacher ? 'teacher_logout.
 <body class="bg-gray-50 text-gray-900 font-sans flex flex-col min-h-screen">
 
     <!-- Top Announcement Bar -->
-    <div class="bg-gray-950 text-white text-xs py-2.5 px-6 border-b border-brand-gold/30">
+    <div class="bg-brand-maroon text-white text-xs py-2.5 px-6 border-b border-brand-gold/30">
         <div class="max-w-7xl mx-auto w-full flex justify-between items-center">
             <span class="flex items-center gap-2">📍 THAMANI HIGH SCHOOL - Kakiri Main Campus, Wakiso District, Uganda</span>
             <span class="hidden sm:inline text-gray-300">📞 Enquiries: +256 414 123 456 | ✉️ info@thamani.ac.ug</span>
@@ -52,13 +52,13 @@ $logoutLink = $isStudent ? 'student_logout.php' : ($isTeacher ? 'teacher_logout.
                     </a>
                 </div>
                 <div class="hidden lg:flex items-center gap-3 ml-auto">
-                    <a href="home.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-gray-900 hover:text-white">Home</a>
-                    <a href="enrollment.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-gray-900 hover:text-white">Enrollment</a>
-                    <a href="library.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-gray-900 hover:text-white">Library</a>
-                    <a href="gallery.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-gray-900 hover:text-white">Gallery</a>
-                    <a href="calendar.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-gray-900 hover:text-white">Calendar & Fees</a>
-                    <a href="alumni.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-gray-900 hover:text-white">Achievements &amp; Alumni</a>
-                    <a href="map.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all text-gray-900 bg-white border border-gray-300 shadow-sm hover:bg-gray-900 hover:text-white hover:border-gray-900">Campus Map</a>
+                    <a href="home.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-brand-maroon hover:text-white">Home</a>
+                    <a href="enrollment.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-brand-maroon hover:text-white">Enrollment</a>
+                    <a href="library.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-brand-maroon hover:text-white">Library</a>
+                    <a href="gallery.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-brand-maroon hover:text-white">Gallery</a>
+                    <a href="calendar.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-brand-maroon hover:text-white">Calendar & Fees</a>
+                    <a href="alumni.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-brand-maroon hover:text-white">Achievements &amp; Alumni</a>
+                    <a href="map.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all text-gray-900 bg-white border border-gray-300 shadow-sm hover:bg-brand-maroon hover:text-white hover:border-brand-maroon">Campus Map</a>
                     <?php if ($isLoggedIn): ?>
                         <a href="<?= htmlspecialchars($dashboardLink, ENT_QUOTES, 'UTF-8') ?>" class="inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold text-white bg-brand-green hover:bg-brand-darkGreen transition-colors shadow">
                             <i data-lucide="layout-dashboard" class="w-4 h-4 text-brand-gold"></i> Back to Dashboard
@@ -81,13 +81,33 @@ $logoutLink = $isStudent ? 'student_logout.php' : ($isTeacher ? 'teacher_logout.
                         <i data-lucide="log-in" class="w-4 h-4 text-brand-gold"></i><span>Portal Login</span>
                     </a>
                 <?php endif; ?>
+                <button type="button" onclick="var menu = document.getElementById('mobile-menu'); menu.classList.toggle('hidden'); this.setAttribute('aria-expanded', String(!menu.classList.contains('hidden')));"
+                        aria-label="Toggle navigation menu" aria-controls="mobile-menu" aria-expanded="false"
+                        class="inline-flex lg:hidden items-center justify-center p-2 rounded-lg text-gray-700 hover:text-brand-maroon hover:bg-gray-100 focus:outline-none">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
             </div>
+        </div>
+        <div id="mobile-menu" class="hidden lg:hidden bg-white border-t border-gray-200 px-4 pt-2 pb-4 space-y-1">
+            <a href="home.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-gray-100">Home</a>
+            <a href="enrollment.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-gray-100">Enrollment</a>
+            <a href="library.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-gray-100">Library</a>
+            <a href="gallery.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-gray-100">Gallery</a>
+            <a href="calendar.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-gray-100">Calendar &amp; Fees</a>
+            <a href="alumni.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-gray-100">Achievements &amp; Alumni</a>
+            <a href="map.php" class="block px-3 py-2 rounded-md text-base font-bold text-brand-maroon bg-gray-100">Campus Map</a>
+            <?php if ($isLoggedIn): ?>
+                <a href="<?= htmlspecialchars($dashboardLink, ENT_QUOTES, 'UTF-8') ?>" class="block px-3 py-2 rounded-md text-base font-semibold text-gray-800 hover:bg-gray-100">Back to Dashboard</a>
+                <a href="<?= htmlspecialchars($logoutLink, ENT_QUOTES, 'UTF-8') ?>" class="block px-3 py-2 rounded-md text-base font-bold text-brand-maroon hover:bg-gray-100">Logout</a>
+            <?php else: ?>
+                <a href="login.php" class="block px-3 py-2 rounded-md text-base font-bold text-white bg-brand-maroon">Portal Login</a>
+            <?php endif; ?>
         </div>
     </nav>
 
     <main class="flex-grow">
         <!-- Hero Header -->
-        <section class="bg-gray-900 text-white py-14 border-b-4 border-brand-gold relative overflow-hidden">
+        <section class="bg-brand-maroon text-white py-14 border-b-4 border-brand-gold relative overflow-hidden">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                 <div class="max-w-3xl">
                     <span class="bg-brand-gold text-gray-950 px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider inline-block mb-3">Kakiri, Wakiso District</span>
@@ -121,7 +141,7 @@ $logoutLink = $isStudent ? 'student_logout.php' : ($isTeacher ? 'teacher_logout.
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-4 mt-4 px-2 pt-2">
                         <div class="text-xs text-gray-500 font-medium">GPS Coordinates: <strong class="text-gray-800 font-mono">0.4815° N, 32.3892° E</strong></div>
-                        <a href="https://maps.google.com/?q=Kakiri,Wakiso,Uganda" target="_blank" class="px-4 py-2 bg-gray-900 text-amber-400 font-bold rounded-xl text-xs flex items-center gap-2 shadow hover:bg-gray-800 transition-all">
+                        <a href="https://maps.google.com/?q=Kakiri,Wakiso,Uganda" target="_blank" rel="noopener noreferrer" class="px-4 py-2 bg-brand-maroon text-amber-400 font-bold rounded-xl text-xs flex items-center gap-2 shadow hover:bg-red-900 transition-all">
                             <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Open in Google Maps
                         </a>
                     </div>
@@ -150,7 +170,7 @@ $logoutLink = $isStudent ? 'student_logout.php' : ($isTeacher ? 'teacher_logout.
                     </div>
 
                     <!-- Campus Visitor Hours -->
-                    <div class="bg-gray-900 text-white p-6 rounded-3xl shadow-md border-t-4 border-brand-gold space-y-3">
+                    <div class="bg-brand-maroon text-white p-6 rounded-3xl shadow-md border-t-4 border-brand-gold space-y-3">
                         <h3 class="text-base font-bold text-amber-400 flex items-center gap-2">
                             <i data-lucide="clock" class="w-4 h-4"></i> Visiting & Office Hours
                         </h3>
@@ -206,7 +226,7 @@ $logoutLink = $isStudent ? 'student_logout.php' : ($isTeacher ? 'teacher_logout.
     </main>
 
     <!-- FOOTER -->
-    <footer class="bg-gray-900 text-white pt-12 pb-8 border-t-4 border-brand-gold mt-auto">
+    <footer class="bg-brand-maroon text-white pt-12 pb-8 border-t-4 border-brand-gold mt-auto">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
                 <div>

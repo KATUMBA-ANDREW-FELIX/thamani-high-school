@@ -537,5 +537,6 @@ $escape = 'alumni_page_escape';
         </form>
     </main>
     <script>lucide.createIcons();</script>
+    <script src="js/session-timeout.js" data-logout-url="alumni_editor_logout.php" defer></script>
 </body>
 </html>

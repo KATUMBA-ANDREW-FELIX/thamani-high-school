@@ -11,6 +11,13 @@
  */
 
 session_start();
+require_once __DIR__ . '/conn.php';
+require_once __DIR__ . '/auth_session.php';
+$conn = $GLOBALS['conn'];
+
+if (thamani_session_account()) {
+    thamani_validate_authenticated_session($conn);
+}
 
 // If already logged in, redirect to respective dashboard
 if (!empty($_SESSION['admin_id'])) {
@@ -38,11 +45,11 @@ if (!empty($_SESSION['alumni_editor_id'])) {
     exit;
 }
 
-require_once 'conn.php';
 require_once __DIR__ . '/auth_student.php';
-$conn = $GLOBALS['conn'];
 
 $errors = [];
+$sessionNotice = (string)($_SESSION['auth_notice'] ?? '');
+unset($_SESSION['auth_notice']);
 $prefilled_identifier = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -74,6 +81,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($admin && (int)$admin['is_active'] === 1 && password_verify($password, $admin['password_hash'])) {
                 session_regenerate_id(true);
+                if (!thamani_register_authenticated_session($conn, 'admin', (string)$admin['id'])) {
+                    $errors[] = (string)($_SESSION['auth_notice'] ?? 'This account is already signed in on another device.');
+                    unset($_SESSION['auth_notice']);
+                } else {
                 $_SESSION['admin_id']               = (int)$admin['id'];
                 $_SESSION['admin_code']             = $admin['admin_id'];
                 $_SESSION['admin_name']             = $admin['full_name'];
@@ -90,6 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 header('Location: admin_dashboard.php');
                 exit;
+                }
             }
         }
 
@@ -98,7 +110,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // ----------------------------------------------------
         $sqlTeacher = "SELECT id, staff_id, full_name, email, department, is_class_teacher, class_teacher_of, classes_taught, can_view_enrollments, password_hash, must_change_password, is_active FROM teachers WHERE staff_id = ? OR email = ? LIMIT 1";
         $stmtTeacher = thamani_db_prepare($conn, $sqlTeacher);
-        if ($stmtTeacher) {
+        if ($stmtTeacher && empty($errors)) {
             thamani_db_stmt_bind_param($stmtTeacher, "ss", $identifier, $identifier);
             thamani_db_stmt_execute($stmtTeacher);
             $resTeacher = thamani_db_stmt_get_result($stmtTeacher);
@@ -107,6 +119,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($teacher && (int)$teacher['is_active'] === 1 && password_verify($password, $teacher['password_hash'])) {
                 session_regenerate_id(true);
+                if (!thamani_register_authenticated_session($conn, 'teacher', (string)$teacher['id'])) {
+                    $errors[] = (string)($_SESSION['auth_notice'] ?? 'This account is already signed in on another device.');
+                    unset($_SESSION['auth_notice']);
+                } else {
                 $_SESSION['teacher_id']               = (int)$teacher['id'];
                 $_SESSION['teacher_staff_id']         = $teacher['staff_id'];
                 $_SESSION['teacher_name']             = $teacher['full_name'];
@@ -132,6 +148,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     header('Location: teacher_dashboard.php');
                 }
                 exit;
+                }
             }
         }
 
@@ -143,7 +160,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             WHERE email = ? AND is_page_editor = 1 AND editor_active = 1
                             LIMIT 1";
         $stmtAlumniEditor = thamani_db_prepare($conn, $sqlAlumniEditor);
-        if ($stmtAlumniEditor) {
+        if ($stmtAlumniEditor && empty($errors)) {
             thamani_db_stmt_bind_param($stmtAlumniEditor, 's', $identifier);
             $editorQueryOk = thamani_db_stmt_execute($stmtAlumniEditor);
             if (!$editorQueryOk) {
@@ -159,6 +176,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 && password_verify($password, $alumniEditor['editor_password_hash'])
             ) {
                 session_regenerate_id(true);
+                if (!thamani_register_authenticated_session($conn, 'alumni_editor', (string)$alumniEditor['id'])) {
+                    $errors[] = (string)($_SESSION['auth_notice'] ?? 'This account is already signed in on another device.');
+                    unset($_SESSION['auth_notice']);
+                } else {
                 $_SESSION['alumni_editor_id'] = (int)$alumniEditor['id'];
                 $_SESSION['alumni_editor_name'] = $alumniEditor['name'];
                 $_SESSION['alumni_editor_email'] = $alumniEditor['email'];
@@ -178,8 +199,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 header('Location: alumni_editor.php');
                 exit;
+                }
             }
-        } else {
+        } elseif ($stmtAlumniEditor === false && empty($errors)) {
             error_log('[Alumni Editor Login Prepare] ' . thamani_db_error($conn));
         }
 
@@ -188,7 +210,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // ----------------------------------------------------
         $sqlStudent = "SELECT id, full_name, lin_number, class_level, stream, password_hash, must_change_password, account_active FROM students WHERE (lin_number = ? OR full_name = ? OR guardian_email = ?) AND status = 'Enrolled' LIMIT 1";
         $stmtStudent = thamani_db_prepare($conn, $sqlStudent);
-        if ($stmtStudent) {
+        if ($stmtStudent && empty($errors)) {
             thamani_db_stmt_bind_param($stmtStudent, "sss", $identifier, $identifier, $identifier);
             thamani_db_stmt_execute($stmtStudent);
             $resStudent = thamani_db_stmt_get_result($stmtStudent);
@@ -197,6 +219,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($student && (int)$student['account_active'] === 1 && verify_student_login_password($conn, $student, $password)) {
                 session_regenerate_id(true);
+                if (!thamani_register_authenticated_session($conn, 'student', (string)$student['id'])) {
+                    $errors[] = (string)($_SESSION['auth_notice'] ?? 'This account is already signed in on another device.');
+                    unset($_SESSION['auth_notice']);
+                } else {
                 $_SESSION['student_id']                   = (int)$student['id'];
                 $_SESSION['student_name']                 = $student['full_name'];
                 $_SESSION['student_class']                = $student['class_level'];
@@ -217,10 +243,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     header('Location: student-dashboard.php');
                 }
                 exit;
+                }
             }
         }
 
-        $errors[] = 'Invalid credentials. Please check your ID / Email and password.';
+        if (empty($errors)) {
+            $errors[] = 'Invalid credentials. Please check your ID / Email and password.';
+        }
     }
 }
 ?>
@@ -305,6 +334,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <li><?= htmlspecialchars($err) ?></li>
                         <?php endforeach; ?>
                     </ul>
+                </div>
+            <?php endif; ?>
+            <?php if ($sessionNotice !== ''): ?>
+                <div class="bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold p-4 rounded-xl">
+                    <?= htmlspecialchars($sessionNotice, ENT_QUOTES, 'UTF-8') ?>
                 </div>
             <?php endif; ?>
 

@@ -6,8 +6,11 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+require_once __DIR__ . '/conn.php';
+require_once __DIR__ . '/auth_session.php';
 
 function require_admin_login(): void {
+    thamani_validate_authenticated_session($GLOBALS['conn']);
     if (empty($_SESSION['admin_id'])) {
         header('Location: login.php');
         exit;

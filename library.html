@@ -25,7 +25,7 @@
         .filter-pill.active { background-color: #1F2937 !important; color: #D4AF37 !important; }
     </style>
 </head>
-<body class="bg-gray-50 text-gray-900 font-sans flex flex-col min-h-screen">
+<body class="bg-gray-50 text-gray-900 font-sans flex flex-col min-h-screen" data-session-logout="<?= !empty($_SESSION['student_id']) ? 'student_logout.php' : (!empty($_SESSION['teacher_id']) ? 'teacher_logout.php' : (!empty($_SESSION['admin_id']) ? 'admin_logout.php' : '')) ?>">
 
     <!-- Page Loader -->
     <div id="page-loader">
@@ -90,6 +90,7 @@
             <a href="gallery.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Gallery</a>
             <a href="calendar.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Calendar & Fees</a>
             <a href="alumni.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Achievements & Alumni</a>
+            <a href="map.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Campus Map</a>
             <a href="login.php" class="block px-3 py-2 rounded-md text-base font-bold text-white bg-brand-green hover:bg-brand-darkGreen">Portal Login</a>
         </div>
     </nav>
@@ -318,7 +319,7 @@
                         <li><a href="library.php" class="hover:text-brand-gold transition-colors">Digital Library</a></li>
                         <li><a href="calendar.php" class="hover:text-brand-gold transition-colors">Academic Calendar</a></li>
                         <li><a href="alumni.php" class="hover:text-brand-gold transition-colors">Alumni Network</a></li>
-                        <li><a href="login.php" class="hover:text-brand-gold transition-colors">Teacher Portal</a></li>
+                        <li><a href="login.php" class="hover:text-brand-gold transition-colors">Portal Login</a></li>
                     </ul>
                 </div>
                 <div>

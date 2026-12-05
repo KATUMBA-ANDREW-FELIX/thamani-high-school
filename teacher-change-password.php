@@ -312,5 +312,6 @@ $headingText = $isForced
             else                 { bar.style.backgroundColor = '#1A472A'; label.textContent = 'Strong password'; }
         }
     </script>
+    <script src="js/session-timeout.js" data-logout-url="teacher_logout.php" defer></script>
 </body>
 </html>

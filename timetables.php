@@ -19,6 +19,8 @@ if (!function_exists('format_thamani_date')) {
     }
 }
 require_once 'conn.php';
+require_once __DIR__ . '/auth_session.php';
+thamani_validate_authenticated_session($conn);
 
 $isStudent = !empty($_SESSION['student_id']);
 $isTeacher = !empty($_SESSION['teacher_id']);
@@ -138,6 +140,7 @@ if ($stmt) {
 
                 <!-- Navigation Links -->
                 <div class="hidden lg:flex items-center space-x-1 font-medium text-sm">
+                    <a href="map.php" class="nav-link px-3 py-2 rounded-md transition-colors text-gray-700 hover:text-brand-green">Campus Map</a>
                     <?php if ($isTeacher): ?>
                         <a href="students_view.php" class="nav-link px-3 py-2 rounded-md transition-colors text-gray-700 hover:text-brand-green">Student Roster</a>
                         <a href="timetables.php" class="nav-link px-3 py-2 rounded-md transition-colors text-gray-700 hover:text-brand-green">Class Timetables</a>
@@ -172,6 +175,7 @@ if ($stmt) {
             </div>
         </div>
         <div id="mobile-menu" class="hidden lg:hidden bg-white border-t border-gray-200 px-4 pt-2 pb-4 space-y-2">
+            <a href="map.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Campus Map</a>
             <?php if ($isTeacher): ?>
                 <a href="students_view.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Student Roster</a>
                 <a href="timetables.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Class Timetables</a>
@@ -330,5 +334,6 @@ if ($stmt) {
 
         lucide.createIcons();
     </script>
+    <script src="js/session-timeout.js" data-logout-url="<?= htmlspecialchars($logoutLink, ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </body>
 </html>

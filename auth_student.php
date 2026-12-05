@@ -2,12 +2,15 @@
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
+require_once __DIR__ . '/conn.php';
+require_once __DIR__ . '/auth_session.php';
 
 if (!defined('THAMANI_STUDENT_DEFAULT_PASSWORD')) {
     define('THAMANI_STUDENT_DEFAULT_PASSWORD', 'Admin@2026');
 }
 
 function require_student_login() {
+    thamani_validate_authenticated_session($GLOBALS['conn']);
     if (empty($_SESSION['student_id'])) {
         header('Location: login.php');
         exit;
@@ -15,6 +18,7 @@ function require_student_login() {
 }
 
 function require_student_or_admin_login() {
+    thamani_validate_authenticated_session($GLOBALS['conn']);
     if (empty($_SESSION['student_id']) && empty($_SESSION['admin_id'])) {
         header('Location: login.php');
         exit;

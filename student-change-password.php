@@ -89,5 +89,6 @@ if (!empty($errors)) {
         <a href="student_logout.php" class="block text-center text-sm text-gray-500 mt-5">Sign out</a>
     </main>
     <style>.error { margin-bottom: 1.25rem; padding: .75rem 1rem; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: .5rem; font-size: .875rem; }</style>
+    <script src="js/session-timeout.js" data-logout-url="student_logout.php" defer></script>
 </body>
 </html>

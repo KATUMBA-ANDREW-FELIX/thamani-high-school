@@ -513,5 +513,6 @@ if (!empty($_SESSION['teacher_flash'])) {
             openModal('modal-marks');
         }
     </script>
+    <script src="js/session-timeout.js" data-logout-url="<?= $isAdmin ? 'admin_logout.php' : 'teacher_logout.php' ?>" defer></script>
 </body>
 </html>

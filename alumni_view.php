@@ -9,6 +9,7 @@
  */
 
 require_once 'auth_admin.php';
+thamani_validate_authenticated_session($GLOBALS['conn']);
 
 // Alumni Registry is strictly restricted to Main Administrator only
 $isAdmin = !empty($_SESSION['admin_id']);
@@ -424,5 +425,6 @@ $totalAll    = (int)$totalAllRow['c'];
         }
         setTimeout(hideLoader, 100);
     </script>
+    <script src="js/session-timeout.js" data-logout-url="<?= htmlspecialchars($logoutLink, ENT_QUOTES, 'UTF-8') ?>" defer></script>
 </body>
 </html>

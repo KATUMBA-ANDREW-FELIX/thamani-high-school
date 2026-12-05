@@ -513,6 +513,10 @@ function formatSize($bytes) {
                         <i data-lucide="log-out" class="w-4 h-4"></i> Logout
                     </a>
                 </div>
+                <a href="student_logout.php"
+                   class="md:hidden inline-flex items-center gap-1 px-3 py-2 rounded-md text-xs font-bold text-white bg-brand-maroon hover:bg-red-900 transition-colors shrink-0">
+                    <i data-lucide="log-out" class="w-4 h-4"></i><span>Logout</span>
+                </a>
             </div>
         </div>
     </nav>
@@ -1339,6 +1343,7 @@ function formatSize($bytes) {
         </div>
     </footer>
 
+    <script src="js/session-timeout.js" data-logout-url="student_logout.php" defer></script>
     <script>
         lucide.createIcons();
 

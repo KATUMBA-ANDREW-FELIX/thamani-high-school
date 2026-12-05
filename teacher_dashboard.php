@@ -1363,6 +1363,7 @@ if (!empty($teacher['is_class_teacher']) && $selectedWinId > 0) {
     </footer>
 
     <script src="app.js"></script>
+    <script src="js/session-timeout.js" data-logout-url="teacher_logout.php" defer></script>
     <script>
         lucide.createIcons();
         const hideLoader = () => document.getElementById('page-loader')?.classList.add('hidden');

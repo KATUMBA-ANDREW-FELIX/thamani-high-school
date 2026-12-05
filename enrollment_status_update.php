@@ -22,6 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $studentId = (int)($_POST['student_id'] ?? 0);
 $newStatus = trim($_POST['new_status'] ?? '');
+$stream = trim($_POST['stream'] ?? '');
 
 $allowedStatuses = ['Pending', 'Enrolled', 'Rejected'];
 
@@ -50,8 +51,18 @@ if (!in_array($newStatus, $allowedStatuses, true)) {
     $setFlash('error', 'Invalid status value.');
 }
 
+if ($newStatus === 'Enrolled') {
+    $allowedStreams = get_system_streams($conn);
+    if ($stream === '' || !in_array($stream, $allowedStreams, true)) {
+        $setFlash('error', 'Select a valid stream before enrolling this student.');
+    }
+}
+
 // ---------- Confirm student exists ----------
-$check = thamani_db_prepare($conn, "SELECT id, full_name, status, password_hash FROM students WHERE id = ? LIMIT 1");
+$check = thamani_db_prepare(
+    $conn,
+    "SELECT id, full_name, status, stream, password_hash, class_level, registered_at FROM students WHERE id = ? LIMIT 1"
+);
 
 if ($check === false) {
     error_log('[Enrollment Status Check] ' . thamani_db_error($conn));
@@ -69,7 +80,10 @@ if (!$student) {
 }
 
 // ---------- Skip if no change ----------
-if ($student['status'] === $newStatus) {
+if (
+    $student['status'] === $newStatus
+    && !($newStatus === 'Enrolled' && $stream !== '' && $stream !== (string)$student['stream'])
+) {
     $setFlash('info', "{$student['full_name']} is already marked as {$newStatus}.");
 }
 
@@ -78,9 +92,13 @@ $needsTemporaryPassword = $newStatus === 'Enrolled' && empty($student['password_
 $temporaryHash = $needsTemporaryPassword
     ? password_hash(THAMANI_STUDENT_DEFAULT_PASSWORD, PASSWORD_DEFAULT)
     : null;
-$updateSql = $needsTemporaryPassword
-    ? "UPDATE students SET status = ?, password_hash = ?, must_change_password = 1 WHERE id = ?"
-    : "UPDATE students SET status = ? WHERE id = ?";
+$updateSql = $newStatus === 'Enrolled'
+    ? ($needsTemporaryPassword
+        ? "UPDATE students SET status = ?, stream = ?, password_hash = ?, must_change_password = 1 WHERE id = ?"
+        : "UPDATE students SET status = ?, stream = ? WHERE id = ?")
+    : ($needsTemporaryPassword
+        ? "UPDATE students SET status = ?, password_hash = ?, must_change_password = 1 WHERE id = ?"
+        : "UPDATE students SET status = ? WHERE id = ?");
 $upd = thamani_db_prepare($conn, $updateSql);
 
 if ($upd === false) {
@@ -88,7 +106,11 @@ if ($upd === false) {
     $setFlash('error', 'System error while updating.');
 }
 
-if ($needsTemporaryPassword) {
+if ($newStatus === 'Enrolled' && $needsTemporaryPassword) {
+    thamani_db_stmt_bind_param($upd, 'sssi', $newStatus, $stream, $temporaryHash, $studentId);
+} elseif ($newStatus === 'Enrolled') {
+    thamani_db_stmt_bind_param($upd, 'ssi', $newStatus, $stream, $studentId);
+} elseif ($needsTemporaryPassword) {
     thamani_db_stmt_bind_param($upd, 'ssi', $newStatus, $temporaryHash, $studentId);
 } else {
     thamani_db_stmt_bind_param($upd, "si", $newStatus, $studentId);
@@ -96,6 +118,46 @@ if ($needsTemporaryPassword) {
 
 if (thamani_db_stmt_execute($upd)) {
     thamani_db_stmt_close($upd);
+
+    if ($newStatus === 'Enrolled') {
+        $payCode = generate_student_pay_code(
+            $conn,
+            $studentId,
+            (string)$student['class_level'],
+            $stream,
+            (string)$student['registered_at']
+        );
+        $studentPayCodeUpdate = thamani_db_prepare($conn, 'UPDATE students SET pay_code = ? WHERE id = ?');
+        if (!$studentPayCodeUpdate) {
+            error_log('[Enrollment Pay Code Prepare] ' . thamani_db_error($conn));
+            $setFlash('error', 'Student enrolled, but the payment code could not be updated. Contact the administrator.');
+        }
+        thamani_db_stmt_bind_param($studentPayCodeUpdate, 'si', $payCode, $studentId);
+        $payCodeSaved = thamani_db_stmt_execute($studentPayCodeUpdate);
+        if (!$payCodeSaved) {
+            error_log('[Enrollment Pay Code Update] ' . thamani_db_stmt_error($studentPayCodeUpdate));
+        }
+        thamani_db_stmt_close($studentPayCodeUpdate);
+        if (!$payCodeSaved) {
+            $setFlash('error', 'Student enrolled, but the payment code could not be updated. Contact the administrator.');
+        }
+
+        $feePayCodeUpdate = thamani_db_prepare($conn, 'UPDATE student_fees SET pay_code = ? WHERE student_id = ?');
+        if (!$feePayCodeUpdate) {
+            error_log('[Enrollment Fee Pay Code Prepare] ' . thamani_db_error($conn));
+            $setFlash('error', 'Student enrolled, but the fee account payment code could not be synchronized.');
+        }
+        thamani_db_stmt_bind_param($feePayCodeUpdate, 'si', $payCode, $studentId);
+        $feePayCodeSaved = thamani_db_stmt_execute($feePayCodeUpdate);
+        if (!$feePayCodeSaved) {
+            error_log('[Enrollment Fee Pay Code Update] ' . thamani_db_stmt_error($feePayCodeUpdate));
+        }
+        thamani_db_stmt_close($feePayCodeUpdate);
+        if (!$feePayCodeSaved) {
+            $setFlash('error', 'Student enrolled, but the fee account payment code could not be synchronized.');
+        }
+    }
+
     $setFlash('success', "{$student['full_name']} has been marked as {$newStatus}.");
 } else {
     error_log('[Enrollment Status Execute] ' . thamani_db_stmt_error($upd));

@@ -3362,6 +3362,12 @@ if (!empty($_SESSION['admin_flash'])) {
                     <input type="hidden" name="redirect_to" value="admin_dashboard.php?tab=tab-admin-enrollment#tab-admin-enrollment">
                     <input type="hidden" name="student_id" id="status-student-id" value="">
                     <input type="hidden" name="new_status" value="Enrolled">
+                    <select name="stream" required class="px-3 py-2 border border-gray-300 rounded-xl text-xs" aria-label="Assign student stream">
+                        <option value="">Assign stream</option>
+                        <?php foreach ($systemStreamsList as $streamOption): ?>
+                            <option value="<?= htmlspecialchars($streamOption, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($streamOption, ENT_QUOTES, 'UTF-8') ?></option>
+                        <?php endforeach; ?>
+                    </select>
                     <button type="submit" class="px-4 py-2.5 bg-green-600 text-white font-extrabold rounded-xl text-xs hover:bg-green-700 transition-colors flex items-center gap-1.5 shadow-sm">
                         <i data-lucide="check-circle" class="w-4 h-4"></i> Mark Enrolled
                     </button>
@@ -5317,5 +5323,6 @@ if (!empty($_SESSION['admin_flash'])) {
         })();
         // ════════════════════════════════════════════════════════════════════════
     </script>
+    <script src="js/session-timeout.js" data-logout-url="admin_logout.php" defer></script>
 </body>
 </html>

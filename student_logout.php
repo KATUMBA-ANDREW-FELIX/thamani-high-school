@@ -1,14 +1,7 @@
 <?php
-session_start();
-
-unset(
-    $_SESSION['student_id'],
-    $_SESSION['student_name'],
-    $_SESSION['student_class'],
-    $_SESSION['student_stream'],
-    $_SESSION['student_must_change_password'],
-    $_SESSION['student_logged_in_at']
-);
+require_once __DIR__ . '/conn.php';
+require_once __DIR__ . '/auth_session.php';
+thamani_end_authenticated_session($GLOBALS['conn']);
 
 header('Location: login.php');
 exit;

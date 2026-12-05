@@ -10,7 +10,7 @@
     <script defer src="js/public-nav.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body class="bg-gray-50 text-gray-900 font-sans flex flex-col min-h-screen">
+<body class="bg-gray-50 text-gray-900 font-sans flex flex-col min-h-screen" data-session-logout="<?= !empty($_SESSION['student_id']) ? 'student_logout.php' : (!empty($_SESSION['teacher_id']) ? 'teacher_logout.php' : (!empty($_SESSION['admin_id']) ? 'admin_logout.php' : '')) ?>">
 
     <!-- Page Loader -->
     <div id="page-loader">
@@ -55,6 +55,7 @@
                     <a href="gallery.php" class="nav-link px-3 py-2 rounded-md text-sm font-medium transition-colors text-gray-700 hover:text-brand-green">Gallery</a>
                     <a href="calendar.php" class="nav-link px-3 py-2 rounded-md text-sm font-medium transition-colors text-gray-700 hover:text-brand-green">Calendar & Fees</a>
                         <a href="alumni.php" class="nav-link px-3 py-2 rounded-md text-sm font-medium transition-colors text-gray-700 hover:text-brand-green">Alumni</a>
+                        <a href="map.php" class="nav-link px-3 py-2 rounded-md text-sm font-medium transition-colors text-gray-700 hover:text-brand-green">Campus Map</a>
                         <a href="login.php" class="nav-link inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-bold text-white bg-brand-green hover:bg-brand-darkGreen">
                             <i data-lucide="log-in" class="w-4 h-4 text-brand-gold"></i> Portal Login
                         </a>
@@ -72,6 +73,7 @@
             <a href="gallery.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Gallery</a>
             <a href="calendar.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Calendar & Fees</a>
             <a href="alumni.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Alumni</a>
+            <a href="map.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Campus Map</a>
             <a href="login.php" class="block px-3 py-2 rounded-md text-base font-bold text-white bg-brand-green hover:bg-brand-darkGreen">Portal Login</a>
         </div>
     </nav>
@@ -132,7 +134,7 @@
                         <li><a href="library.php" class="hover:text-brand-gold transition-colors">Digital Library</a></li>
                         <li><a href="calendar.php" class="hover:text-brand-gold transition-colors">Academic Calendar</a></li>
                         <li><a href="alumni.php" class="hover:text-brand-gold transition-colors">Alumni Network</a></li>
-                        <li><a href="login.php" class="hover:text-brand-gold transition-colors">Teacher Portal</a></li>
+                        <li><a href="login.php" class="hover:text-brand-gold transition-colors">Portal Login</a></li>
                     </ul>
                 </div>
                 <div>

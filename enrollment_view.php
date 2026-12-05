@@ -32,6 +32,8 @@ $viewerId   = $isAdmin ? 'ADM' : ($_SESSION['teacher_staff_id'] ?? 'TCH');
 
 /** @var mysqli $conn */
 require_once 'conn.php';
+thamani_validate_authenticated_session($conn);
+$systemStreamsList = get_system_streams($conn);
 
 // ---------- Filters ----------
 $search = trim($_GET['q'] ?? '');
@@ -441,6 +443,12 @@ $backLink = $isAdmin ? 'admin_dashboard.php' : 'teacher_dashboard.php';
                 <form method="post" action="enrollment_status_update.php" class="inline">
                     <input type="hidden" name="student_id" id="status-student-id" value="">
                     <input type="hidden" name="new_status" value="Enrolled">
+                    <select name="stream" required class="px-3 py-2 border border-gray-300 rounded-lg text-xs" aria-label="Assign student stream">
+                        <option value="">Assign stream</option>
+                        <?php foreach ($systemStreamsList as $streamOption): ?>
+                            <option value="<?= htmlspecialchars($streamOption, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($streamOption, ENT_QUOTES, 'UTF-8') ?></option>
+                        <?php endforeach; ?>
+                    </select>
                     <button type="submit" class="px-4 py-2.5 bg-green-600 text-white font-bold rounded-lg text-xs hover:bg-green-700 transition-colors flex items-center gap-1.5">
                         <i data-lucide="check-circle" class="w-4 h-4"></i> Mark Enrolled
                     </button>
@@ -714,5 +722,6 @@ $backLink = $isAdmin ? 'admin_dashboard.php' : 'teacher_dashboard.php';
             if (e.target.id === 'modal-student') closeStudentModal();
         });
     </script>
+    <script src="js/session-timeout.js" data-logout-url="admin_logout.php" defer></script>
 </body>
 </html>

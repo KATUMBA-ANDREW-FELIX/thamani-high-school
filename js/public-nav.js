@@ -18,6 +18,17 @@
 
     var currentPage = pageKey(window.location.pathname);
 
+    var logoutLink = document.querySelector('a[href$="_logout.php"]');
+    var logoutUrl = logoutLink
+        ? logoutLink.getAttribute('href')
+        : document.body.getAttribute('data-session-logout');
+    if (logoutUrl) {
+        var timeoutScript = document.createElement('script');
+        timeoutScript.src = 'js/session-timeout.js';
+        timeoutScript.setAttribute('data-logout-url', logoutUrl);
+        document.head.appendChild(timeoutScript);
+    }
+
     document.querySelectorAll('nav a[href]').forEach(function (link) {
         var isNavigationLink = link.classList.contains('nav-link')
             || link.closest('.nav-links')

@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $lin_number            = trim($_POST['lin_number']            ?? '');
     $previous_school       = trim($_POST['previous_school']       ?? '');
     $class_level           = trim($_POST['class_level']           ?? '');
-    $stream                = trim($_POST['stream']                ?? '');
+    $stream                = '';
     $guardian_name         = trim($_POST['guardian_name']         ?? '');
     $guardian_relationship = trim($_POST['guardian_relationship'] ?? '');
     $guardian_phone        = trim($_POST['guardian_phone']        ?? '');
@@ -41,7 +41,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // ---------- 2. Allowed values (server-side whitelist) ----------
     $allowedClasses = ['Senior 1','Senior 2','Senior 3','Senior 4','Senior 5','Senior 6'];
-    $allowedStreams = get_system_streams($conn);
     $allowedGenders = ['Male','Female'];
     $allowedRels    = ['Father','Mother','Uncle','Aunt','Sibling','Guardian','Other'];
 
@@ -108,13 +107,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Invalid class level selected.';
     }
 
-    // Stream
-    if ($stream === '') {
-        $errors[] = 'Stream is required.';
-    } elseif (!in_array($stream, $allowedStreams, true)) {
-        $errors[] = 'Invalid stream selected.';
-    }
-
     // Guardian name
     if ($guardian_name === '') {
         $errors[] = 'Parent / guardian name is required.';
@@ -132,8 +124,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Guardian phone
     if ($guardian_phone === '') {
         $errors[] = 'Parent / guardian phone number is required.';
-    } elseif (!preg_match("/^[\+]?[0-9\s\-\(\)]{7,20}$/", $guardian_phone)) {
-        $errors[] = 'Parent / guardian phone number is not valid.';
+    } elseif (!preg_match('/^[0-9]{10}$/', $guardian_phone)) {
+        $errors[] = 'Parent / guardian phone number must contain exactly 10 digits.';
     }
 
     // Guardian email (optional)
@@ -158,8 +150,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($emergency_name !== '' && mb_strlen($emergency_name) > 150) {
         $errors[] = 'Emergency contact name must be 150 characters or fewer.';
     }
-    if ($emergency_phone !== '' && !preg_match("/^[\+]?[0-9\s\-\(\)]{7,20}$/", $emergency_phone)) {
-        $errors[] = 'Emergency contact phone number is not valid.';
+    if ($emergency_phone !== '' && !preg_match('/^[0-9]{10}$/', $emergency_phone)) {
+        $errors[] = 'Emergency contact phone number must contain exactly 10 digits.';
     }
 
     // Medical notes (optional)
@@ -275,7 +267,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $emergencyPhone     = $emergency_phone     !== '' ? $emergency_phone     : null;
                 $medicalNotes       = $medical_notes       !== '' ? $medical_notes       : null;
 
-                // 20 string placeholders
+                // Stream is intentionally blank until an administrator assigns placement.
                 $types = "ssssssssssssssssssss";
 
                 thamani_db_stmt_bind_param(

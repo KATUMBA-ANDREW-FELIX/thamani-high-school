@@ -2,9 +2,11 @@
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
+require_once __DIR__ . '/auth_session.php';
 
 function require_alumni_editor_login($connection): array
 {
+    thamani_validate_authenticated_session($connection);
     $editorId = (int)($_SESSION['alumni_editor_id'] ?? 0);
     if ($editorId <= 0) {
         header('Location: login.php');

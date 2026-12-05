@@ -1,13 +1,7 @@
 <?php
-session_start();
-
-unset(
-    $_SESSION['alumni_editor_id'],
-    $_SESSION['alumni_editor_name'],
-    $_SESSION['alumni_editor_email'],
-    $_SESSION['alumni_editor_logged_in_at'],
-    $_SESSION['alumni_editor_csrf']
-);
+require_once __DIR__ . '/conn.php';
+require_once __DIR__ . '/auth_session.php';
+thamani_end_authenticated_session($GLOBALS['conn']);
 
 header('Location: login.php');
 exit;

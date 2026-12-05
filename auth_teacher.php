@@ -7,9 +7,12 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+require_once __DIR__ . '/conn.php';
+require_once __DIR__ . '/auth_session.php';
 
 /** Require that a teacher is logged in. Redirects to login otherwise. */
 function require_teacher_login(): void {
+    thamani_validate_authenticated_session($GLOBALS['conn']);
     if (empty($_SESSION['teacher_id'])) {
         header('Location: login.php');
         exit;
