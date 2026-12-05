@@ -11,7 +11,7 @@ nav a[href="login.php"]:focus-visible {
 }
 
 nav a.site-nav-current {
-    background-color: #1f2937 !important;
+    background-color: #800000 !important;
     color: #ffffff !important;
     border-color: #1f2937 !important;
     font-weight: 700 !important;
@@ -20,13 +20,13 @@ nav a.site-nav-current {
 
 nav a.site-nav-current:hover,
 nav a.site-nav-current:focus-visible {
-    background-color: #111827 !important;
-    color: #ffffff !important;
+    background-color: #f3f4f6 !important;
+    color: #800000 !important;
 }
 
 nav #mobile-menu a.site-nav-current,
 nav .mobile-menu a.site-nav-current {
-    background-color: #1f2937 !important;
+    background-color: #800000 !important;
     color: #ffffff !important;
     box-shadow: none !important;
 }

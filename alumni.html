@@ -292,6 +292,7 @@
                 <a href="calendar.php" id="navlink-calendar">Calendar &amp; Fees</a>
                 <a href="alumni.php" id="navlink-alumni" class="active" aria-current="page">Achievements &amp; Alumni</a>
                 <a href="map.php" id="navlink-map">Campus Map</a>
+                <a href="about.php" id="navlink-about">About Us</a>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
                 <?php if (!empty($viewerName)): ?>
@@ -314,6 +315,7 @@
             <a href="calendar.php">Calendar &amp; Fees</a>
             <a href="alumni.php" class="active">Achievements &amp; Alumni</a>
             <a href="map.php">Campus Map</a>
+            <a href="about.php">About Us</a>
             <?php if (!empty($viewerName)): ?>
                 <a href="<?= $backLink ?>" style="color:var(--green-700); font-weight:600;">Back to Dashboard (<?= htmlspecialchars($viewerName) ?>)</a>
                 <a href="<?= $logoutLink ?>" style="color:#800000; font-weight:600;">Logout</a>
@@ -595,6 +597,7 @@
                         <li><a href="library.php">Digital Library</a></li>
                         <li><a href="calendar.php">Academic Calendar</a></li>
                         <li><a href="alumni.php">Achievements &amp; Alumni</a></li>
+                        <li><a href="about.php">About Us</a></li>
                         <li><a href="login.php">Staff Portal</a></li>
                     </ul>
                 </div>

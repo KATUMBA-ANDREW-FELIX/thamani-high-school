@@ -31,7 +31,7 @@ $logoutLink = $isStudent ? 'student_logout.php' : ($isTeacher ? 'teacher_logout.
     <div class="bg-brand-maroon text-white text-xs py-2.5 px-6 border-b border-brand-gold/30">
         <div class="max-w-7xl mx-auto w-full flex justify-between items-center">
             <span class="flex items-center gap-2">📍 THAMANI HIGH SCHOOL - Kakiri Main Campus, Wakiso District, Uganda</span>
-            <span class="hidden sm:inline text-gray-300">📞 Enquiries: +256 414 123 456 | ✉️ info@thamani.ac.ug</span>
+            <span class="hidden sm:inline text-gray-300">📞 Enquiries: 0782 690 261 | ✉️ support@thamanihighschool.org</span>
             <span class="bg-brand-gold text-gray-950 px-3 py-0.5 rounded-full font-extrabold uppercase tracking-wider text-[10px] shadow-sm">Visitor Guide</span>
         </div>
     </div>
@@ -52,13 +52,14 @@ $logoutLink = $isStudent ? 'student_logout.php' : ($isTeacher ? 'teacher_logout.
                     </a>
                 </div>
                 <div class="hidden lg:flex items-center gap-3 ml-auto">
-                    <a href="home.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-brand-maroon hover:text-white">Home</a>
-                    <a href="enrollment.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-brand-maroon hover:text-white">Enrollment</a>
-                    <a href="library.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-brand-maroon hover:text-white">Library</a>
-                    <a href="gallery.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-brand-maroon hover:text-white">Gallery</a>
-                    <a href="calendar.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-brand-maroon hover:text-white">Calendar & Fees</a>
-                    <a href="alumni.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-brand-maroon hover:text-white">Achievements &amp; Alumni</a>
+                    <a href="home.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-gray-100 hover:text-brand-maroon">Home</a>
+                    <a href="enrollment.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-gray-100 hover:text-brand-maroon">Enrollment</a>
+                    <a href="library.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-gray-100 hover:text-brand-maroon">Library</a>
+                    <a href="gallery.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-gray-100 hover:text-brand-maroon">Gallery</a>
+                    <a href="calendar.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-gray-100 hover:text-brand-maroon">Calendar & Fees</a>
+                    <a href="alumni.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-gray-100 hover:text-brand-maroon">Achievements &amp; Alumni</a>
                     <a href="map.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all text-gray-900 bg-white border border-gray-300 shadow-sm hover:bg-brand-maroon hover:text-white hover:border-brand-maroon">Campus Map</a>
+                    <a href="about.php" class="nav-link whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-gray-700 hover:bg-gray-100 hover:text-brand-maroon">About Us</a>
                     <?php if ($isLoggedIn): ?>
                         <a href="<?= htmlspecialchars($dashboardLink, ENT_QUOTES, 'UTF-8') ?>" class="inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold text-white bg-brand-green hover:bg-brand-darkGreen transition-colors shadow">
                             <i data-lucide="layout-dashboard" class="w-4 h-4 text-brand-gold"></i> Back to Dashboard
@@ -96,6 +97,7 @@ $logoutLink = $isStudent ? 'student_logout.php' : ($isTeacher ? 'teacher_logout.
             <a href="calendar.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-gray-100">Calendar &amp; Fees</a>
             <a href="alumni.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-gray-100">Achievements &amp; Alumni</a>
             <a href="map.php" class="block px-3 py-2 rounded-md text-base font-bold text-brand-maroon bg-gray-100">Campus Map</a>
+            <a href="about.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-gray-100">About Us</a>
             <?php if ($isLoggedIn): ?>
                 <a href="<?= htmlspecialchars($dashboardLink, ENT_QUOTES, 'UTF-8') ?>" class="block px-3 py-2 rounded-md text-base font-semibold text-gray-800 hover:bg-gray-100">Back to Dashboard</a>
                 <a href="<?= htmlspecialchars($logoutLink, ENT_QUOTES, 'UTF-8') ?>" class="block px-3 py-2 rounded-md text-base font-bold text-brand-maroon hover:bg-gray-100">Logout</a>
@@ -244,14 +246,15 @@ $logoutLink = $isStudent ? 'student_logout.php' : ($isTeacher ? 'teacher_logout.
                         <li><a href="library.php" class="hover:text-amber-400 transition-colors">Digital Library</a></li>
                         <li><a href="calendar.php" class="hover:text-amber-400 transition-colors">Academic Calendar</a></li>
                         <li><a href="alumni.php" class="hover:text-amber-400 transition-colors">Alumni Directory</a></li>
+                        <li><a href="about.php" class="hover:text-amber-400 transition-colors">About Us</a></li>
                     </ul>
                 </div>
                 <div>
                     <h3 class="text-base font-bold mb-3 text-amber-400">Contact Us</h3>
                     <ul class="space-y-2 text-gray-300 text-xs">
-                        <li class="flex items-center gap-2"><i data-lucide="map-pin" class="w-4 h-4 text-amber-400"></i><span>Kakiri Main Campus, Wakiso District</span></li>
-                        <li class="flex items-center gap-2"><i data-lucide="phone" class="w-4 h-4 text-amber-400"></i><span>+256 414 123 456</span></li>
-                        <li class="flex items-center gap-2"><i data-lucide="mail" class="w-4 h-4 text-amber-400"></i><span>info@thamani.ac.ug</span></li>
+                        <li class="flex items-start gap-2"><i data-lucide="map-pin" class="w-4 h-4 text-amber-400 shrink-0"></i><span>P.O. Box 212718, GPO Kampala, Uganda. Block 191, Plot 19/1083 Kiterede, Kakiri Town Council, Busiro North, Wakiso District, Uganda.</span></li>
+                        <li class="flex items-center gap-2"><i data-lucide="phone" class="w-4 h-4 text-amber-400"></i><a href="tel:+256782690261">0782 690 261</a></li>
+                        <li class="flex items-center gap-2"><i data-lucide="mail" class="w-4 h-4 text-amber-400"></i><a href="mailto:support@thamanihighschool.org">support@thamanihighschool.org</a></li>
                     </ul>
                 </div>
             </div>

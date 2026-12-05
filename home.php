@@ -59,7 +59,7 @@ if ($isStudent) {
     <div class="bg-brand-maroon text-white text-xs py-2 px-3 sm:px-4 text-center font-medium">
         <div class="max-w-7xl mx-auto w-full flex justify-between items-center gap-2">
             <span class="truncate max-w-[210px] sm:max-w-none text-[11px] sm:text-xs">📍 Kakiri Main Campus, Wakiso</span>
-            <span class="hidden md:inline text-xs">📞 Enquiries: +256 414 123 456 | ✉️ info@thamani.ac.ug</span>
+            <span class="hidden md:inline text-xs">📞 Enquiries: 0782 690 261 | ✉️ support@thamanihighschool.org</span>
             <span class="bg-brand-gold text-brand-green px-2 py-0.5 rounded font-extrabold uppercase tracking-wider text-[10px] shrink-0 whitespace-nowrap">Term III Active</span>
         </div>
     </div>
@@ -87,6 +87,7 @@ if ($isStudent) {
                     <a href="calendar.php" class="nav-link px-3 py-2 rounded-md transition-colors text-gray-700 hover:text-brand-green">Calendar & Fees</a>
                     <a href="alumni.php" class="nav-link px-3 py-2 rounded-md transition-colors text-gray-700 hover:text-brand-green">Achievements & Alumni</a>
                     <a href="map.php" class="nav-link px-3 py-2 rounded-md transition-colors text-gray-700 hover:text-brand-green">Campus Map</a>
+                    <a href="about.php" class="nav-link px-3 py-2 rounded-md transition-colors text-gray-700 hover:text-brand-green">About Us</a>
                 </div>
 
                 <!-- Right-side Actions: Smart Dashboard & Logout Controls or Unified Login Button -->
@@ -130,6 +131,7 @@ if ($isStudent) {
             <a href="calendar.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Calendar & Fees</a>
             <a href="alumni.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Achievements & Alumni</a>
             <a href="map.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Campus Map</a>
+            <a href="about.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">About Us</a>
             <?php if ($isLoggedIn): ?>
                 <div class="pt-2 border-t border-gray-100 flex flex-col gap-2">
                     <a href="<?= $dashboardLink ?>" class="w-full py-2.5 rounded-md font-bold text-white bg-brand-green text-center flex items-center justify-center gap-2">
@@ -232,7 +234,7 @@ if ($isStudent) {
                         <img src="thamani-logo.png" class="h-10 w-auto" alt="Logo" onerror="this.src='favicon.svg'">
                         <span>Thamani High School</span>
                     </h3>
-                    <p class="text-gray-300 text-sm leading-relaxed mb-6">Empowering the next generation of Ugandan leaders through excellence in education, culture, and character building.</p>
+                    <p class="text-gray-300 text-sm leading-relaxed mb-6">We nurture confident, curious and compassionate learners who excel academically and make a positive impact in their world.</p>
                     <div class="flex space-x-5 text-brand-gold">
                         <svg class="w-6 h-6 cursor-pointer hover:text-white transition-colors fill-current" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
                         <svg class="w-6 h-6 cursor-pointer hover:text-white transition-colors fill-current" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
@@ -246,15 +248,16 @@ if ($isStudent) {
                         <li><a href="library.php" class="hover:text-brand-gold transition-colors">Digital Library</a></li>
                         <li><a href="calendar.php" class="hover:text-brand-gold transition-colors">Academic Calendar</a></li>
                         <li><a href="alumni.php" class="hover:text-brand-gold transition-colors">Achievements & Alumni Association</a></li>
+                        <li><a href="about.php" class="hover:text-brand-gold transition-colors">About Us</a></li>
                         <li><a href="login.php" class="hover:text-brand-gold transition-colors">Portal Login</a></li>
                     </ul>
                 </div>
                 <div>
                     <h3 class="text-2xl font-bold mb-4">Contact Us</h3>
                     <ul class="space-y-4 text-gray-300 text-sm">
-                        <li class="flex items-center gap-3"><i data-lucide="map-pin" class="w-5 h-5 text-brand-gold"></i><span>Plot 45, Education Road, Kampala, Uganda</span></li>
-                        <li class="flex items-center gap-3"><i data-lucide="phone" class="w-5 h-5 text-brand-gold"></i><span>+256 414 123 456</span></li>
-                        <li class="flex items-center gap-3"><i data-lucide="mail" class="w-5 h-5 text-brand-gold"></i><span>info@thamani.ac.ug</span></li>
+                        <li class="flex items-center gap-3"><i data-lucide="map-pin" class="w-5 h-5 text-brand-gold shrink-0"></i><span>P.O. Box 212718, GPO Kampala, Uganda. Block 191, Plot 19/1083 Kiterede, Kakiri Town Council, Busiro North, Wakiso District, Uganda.</span></li>
+                        <li class="flex items-center gap-3"><i data-lucide="phone" class="w-5 h-5 text-brand-gold"></i><a href="tel:+256782690261">0782 690 261</a></li>
+                        <li class="flex items-center gap-3"><i data-lucide="mail" class="w-5 h-5 text-brand-gold"></i><a href="mailto:support@thamanihighschool.org">support@thamanihighschool.org</a></li>
                     </ul>
                 </div>
             </div>

@@ -136,7 +136,7 @@ $photosPayload = json_encode(array_map(function($p) {
     <div class="bg-brand-maroon text-white text-xs py-2 px-3 sm:px-4 text-center font-medium">
         <div class="max-w-7xl mx-auto w-full flex justify-between items-center gap-2">
             <span class="truncate max-w-[210px] sm:max-w-none text-[11px] sm:text-xs">📍 Kakiri Main Campus, Wakiso</span>
-            <span class="hidden md:inline text-xs">📞 Enquiries: +256 414 123 456 | ✉️ info@thamani.ac.ug</span>
+            <span class="hidden md:inline text-xs">📞 Enquiries: 0782 690 261 | ✉️ support@thamanihighschool.org</span>
             <span class="bg-brand-gold text-brand-green px-2 py-0.5 rounded font-extrabold uppercase tracking-wider text-[10px] shrink-0 whitespace-nowrap">Term III Active</span>
         </div>
     </div>
@@ -159,6 +159,7 @@ $photosPayload = json_encode(array_map(function($p) {
                     <a href="calendar.php" class="nav-link px-3 py-2 rounded-md text-sm font-medium transition-colors text-gray-700 hover:text-brand-green">Calendar & Fees</a>
                     <a href="alumni.php" class="nav-link px-3 py-2 rounded-md text-sm font-medium transition-colors text-gray-700 hover:text-brand-green">Achievements & Alumni</a>
                     <a href="map.php" class="nav-link px-3 py-2 rounded-md text-sm font-medium transition-colors text-gray-700 hover:text-brand-green">Campus Map</a>
+                    <a href="about.php" class="nav-link px-3 py-2 rounded-md text-sm font-medium transition-colors text-gray-700 hover:text-brand-green">About Us</a>
                 </div>
                 <div class="hidden md:flex items-center space-x-2">
                     <?php if ($viewerName): ?>
@@ -196,6 +197,7 @@ $photosPayload = json_encode(array_map(function($p) {
             <a href="calendar.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Calendar & Fees</a>
             <a href="alumni.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Achievements & Alumni</a>
             <a href="map.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Campus Map</a>
+            <a href="about.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">About Us</a>
             <?php if ($viewerName): ?>
                 <div class="pt-2 border-t border-gray-100 flex flex-col gap-2">
                     <a href="<?= $backLink ?>" class="w-full py-2.5 rounded-md font-bold text-white bg-brand-green text-center flex items-center justify-center gap-2">
@@ -335,15 +337,16 @@ $photosPayload = json_encode(array_map(function($p) {
                         <li><a href="library.php" class="hover:text-brand-gold transition-colors">Digital Library</a></li>
                         <li><a href="calendar.php" class="hover:text-brand-gold transition-colors">Academic Calendar</a></li>
                         <li><a href="alumni.php" class="hover:text-brand-gold transition-colors">Alumni Network</a></li>
+                        <li><a href="about.php" class="hover:text-brand-gold transition-colors">About Us</a></li>
                         <li><a href="login.php" class="hover:text-brand-gold transition-colors">Portal Login</a></li>
                     </ul>
                 </div>
                 <div>
                     <h3 class="text-2xl font-bold mb-4">Contact Us</h3>
                     <ul class="space-y-4 text-gray-300 text-sm">
-                        <li class="flex items-center gap-3"><i data-lucide="map-pin" class="w-5 h-5 text-brand-gold"></i><span>Plot 45, Education Road, Kampala, Uganda</span></li>
-                        <li class="flex items-center gap-3"><i data-lucide="phone" class="w-5 h-5 text-brand-gold"></i><span>+256 414 123 456</span></li>
-                        <li class="flex items-center gap-3"><i data-lucide="mail" class="w-5 h-5 text-brand-gold"></i><span>info@thamani.ac.ug</span></li>
+                        <li class="flex items-center gap-3"><i data-lucide="map-pin" class="w-5 h-5 text-brand-gold shrink-0"></i><span>P.O. Box 212718, GPO Kampala, Uganda. Block 191, Plot 19/1083 Kiterede, Kakiri Town Council, Busiro North, Wakiso District, Uganda.</span></li>
+                        <li class="flex items-center gap-3"><i data-lucide="phone" class="w-5 h-5 text-brand-gold"></i><a href="tel:+256782690261">0782 690 261</a></li>
+                        <li class="flex items-center gap-3"><i data-lucide="mail" class="w-5 h-5 text-brand-gold"></i><a href="mailto:support@thamanihighschool.org">support@thamanihighschool.org</a></li>
                     </ul>
                 </div>
             </div>

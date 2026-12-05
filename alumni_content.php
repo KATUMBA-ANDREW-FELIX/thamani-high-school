@@ -87,9 +87,9 @@ function alumni_default_page_content(): array
         'footer_mission' => 'Empowering the next generation of Ugandan leaders through excellence in education, culture and character.',
         'footer_links_heading' => 'Quick Links',
         'footer_office_heading' => 'Alumni Office',
-        'footer_address' => 'Kakiri Main Campus, Wakiso District, Uganda',
-        'footer_phone' => '+256 414 123 456',
-        'footer_email' => 'alumni@thamani.ac.ug',
+        'footer_address' => 'P.O. Box 212718, GPO Kampala, Uganda. Block 191, Plot 19/1083 Kiterede, Kakiri Town Council, Busiro North, Wakiso District, Uganda.',
+        'footer_phone' => '0782 690 261',
+        'footer_email' => 'support@thamanihighschool.org',
         'footer_copyright' => '© 2026 Thamani High School. All rights reserved.',
         'footer_subtitle' => 'Thamani High School Alumni Association',
     ];

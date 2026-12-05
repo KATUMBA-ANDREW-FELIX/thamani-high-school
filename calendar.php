@@ -20,6 +20,8 @@ if (!function_exists('format_thamani_date')) {
     }
 }
 require_once __DIR__ . '/conn.php';
+require_once __DIR__ . '/public_fee_structure.php';
+$publicFees = thamani_public_fee_structure_load($conn);
 
 $isAdmin   = !empty($_SESSION['admin_id']);
 $isTeacher = !empty($_SESSION['teacher_id']);
@@ -204,7 +206,7 @@ $eventsPayload = json_encode(array_map(function($event) {
     <div class="bg-brand-maroon text-white text-xs py-2 px-3 sm:px-4 text-center font-medium">
         <div class="max-w-7xl mx-auto w-full flex justify-between items-center gap-2">
             <span class="truncate max-w-[210px] sm:max-w-none text-[11px] sm:text-xs">📍 Kakiri Main Campus, Wakiso</span>
-            <span class="hidden md:inline text-xs">📞 Enquiries: +256 414 123 456 | ✉️ info@thamani.ac.ug</span>
+            <span class="hidden md:inline text-xs">📞 Enquiries: 0782 690 261 | ✉️ support@thamanihighschool.org</span>
             <span class="bg-brand-gold text-brand-green px-2 py-0.5 rounded font-extrabold uppercase tracking-wider text-[10px] shrink-0 whitespace-nowrap">Term III Active</span>
         </div>
     </div>
@@ -228,6 +230,7 @@ $eventsPayload = json_encode(array_map(function($event) {
                     <a href="calendar.php" class="nav-link px-3 py-2 rounded-md text-sm font-medium transition-colors text-white bg-brand-green">Calendar & Fees</a>
                     <a href="alumni.php" class="nav-link px-3 py-2 rounded-md text-sm font-medium transition-colors text-gray-700 hover:text-brand-green">Achievements & Alumni</a>
                     <a href="map.php" class="nav-link px-3 py-2 rounded-md text-sm font-medium transition-colors text-gray-700 hover:text-brand-green">Campus Map</a>
+                    <a href="about.php" class="nav-link px-3 py-2 rounded-md text-sm font-medium transition-colors text-gray-700 hover:text-brand-green">About Us</a>
                 </div>
                 <div class="hidden md:flex items-center space-x-2">
                     <?php if ($viewerName): ?>
@@ -265,6 +268,7 @@ $eventsPayload = json_encode(array_map(function($event) {
             <a href="calendar.php" class="block px-3 py-2 rounded-md text-base font-medium text-white bg-brand-green">Calendar & Fees</a>
             <a href="alumni.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Achievements &amp; Alumni</a>
             <a href="map.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Campus Map</a>
+            <a href="about.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">About Us</a>
             <?php if ($viewerName): ?>
                 <div class="pt-2 border-t border-gray-100 flex flex-col gap-2">
                     <a href="<?= $backLink ?>" class="w-full py-2.5 rounded-md font-bold text-white bg-brand-green text-center flex items-center justify-center gap-2">
@@ -300,6 +304,56 @@ $eventsPayload = json_encode(array_map(function($event) {
                         <i data-lucide="upload-cloud" class="w-5 h-5"></i> Upload Document
                     </button>
                 <?php endif; ?>
+            </div>
+        </section>
+
+        <section class="py-10 sm:py-14 bg-white border-b border-gray-200" id="fee-structure">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="max-w-3xl mb-7">
+                    <span class="text-brand-maroon font-bold text-xs uppercase tracking-widest"><?= htmlspecialchars($publicFees['year'], ENT_QUOTES, 'UTF-8') ?> School Fees</span>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-gray-950 mt-2">Fees Structure</h2>
+                    <p class="text-gray-600 mt-2"><?= htmlspecialchars($publicFees['description'], ENT_QUOTES, 'UTF-8') ?></p>
+                </div>
+                <div class="grid lg:grid-cols-2 gap-6">
+                    <div class="overflow-hidden rounded-2xl border border-gray-200 shadow-sm">
+                        <h3 class="bg-brand-maroon text-white px-5 py-4 font-bold">School Fees</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-gray-100 text-gray-700"><tr><th class="px-5 py-3 font-semibold">Item</th><th class="px-5 py-3 font-semibold text-right">Amount (UGX)</th></tr></thead>
+                                <tbody class="divide-y divide-gray-200">
+                                    <?php foreach ($publicFees['school_fees'] as $fee): ?>
+                                        <tr><td class="px-5 py-4"><?= htmlspecialchars($fee['name'], ENT_QUOTES, 'UTF-8') ?></td><td class="px-5 py-4 text-right font-bold"><?= number_format($fee['amount']) ?></td></tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="overflow-hidden rounded-2xl border border-gray-200 shadow-sm">
+                        <h3 class="bg-gray-800 text-white px-5 py-4 font-bold">Functional Fees</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-gray-100 text-gray-700"><tr><th class="px-5 py-3 font-semibold">Item</th><th class="px-5 py-3 font-semibold">Frequency</th><th class="px-5 py-3 font-semibold text-right">Amount (UGX)</th></tr></thead>
+                                <tbody class="divide-y divide-gray-200">
+                                    <?php foreach ($publicFees['functional_fees'] as $fee): ?>
+                                        <tr>
+                                            <td class="px-5 py-3"><?= htmlspecialchars($fee['name'], ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td class="px-5 py-3"><?= htmlspecialchars($fee['frequency'], ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td class="px-5 py-3 text-right font-bold"><?= number_format($fee['amount']) ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-6 grid md:grid-cols-3 gap-4">
+                    <?php foreach ($publicFees['discounts'] as $discount): ?>
+                        <article class="rounded-xl border border-gray-200 bg-gray-50 p-5">
+                            <h3 class="font-bold text-brand-maroon mb-2"><?= htmlspecialchars($discount['title'], ENT_QUOTES, 'UTF-8') ?></h3>
+                            <p class="text-sm text-gray-700"><?= htmlspecialchars($discount['description'], ENT_QUOTES, 'UTF-8') ?></p>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
             </div>
         </section>
 
@@ -553,15 +607,16 @@ $eventsPayload = json_encode(array_map(function($event) {
                         <li><a href="library.php" class="hover:text-brand-gold transition-colors">Digital Library</a></li>
                         <li><a href="calendar.php" class="hover:text-brand-gold transition-colors">Academic Calendar</a></li>
                         <li><a href="alumni.php" class="hover:text-brand-gold transition-colors">Achievements &amp; Alumni</a></li>
+                        <li><a href="about.php" class="hover:text-brand-gold transition-colors">About Us</a></li>
                         <li><a href="login.php" class="hover:text-brand-gold transition-colors">Portal Login</a></li>
                     </ul>
                 </div>
                 <div>
                     <h3 class="text-2xl font-bold mb-4">Contact Us</h3>
                     <ul class="space-y-4 text-gray-300 text-sm">
-                        <li class="flex items-center gap-3"><i data-lucide="map-pin" class="w-5 h-5 text-brand-gold"></i><span>Plot 45, Education Road, Kampala, Uganda</span></li>
-                        <li class="flex items-center gap-3"><i data-lucide="phone" class="w-5 h-5 text-brand-gold"></i><span>+256 414 123 456</span></li>
-                        <li class="flex items-center gap-3"><i data-lucide="mail" class="w-5 h-5 text-brand-gold"></i><span>info@thamani.ac.ug</span></li>
+                        <li class="flex items-center gap-3"><i data-lucide="map-pin" class="w-5 h-5 text-brand-gold shrink-0"></i><span>P.O. Box 212718, GPO Kampala, Uganda. Block 191, Plot 19/1083 Kiterede, Kakiri Town Council, Busiro North, Wakiso District, Uganda.</span></li>
+                        <li class="flex items-center gap-3"><i data-lucide="phone" class="w-5 h-5 text-brand-gold"></i><a href="tel:+256782690261">0782 690 261</a></li>
+                        <li class="flex items-center gap-3"><i data-lucide="mail" class="w-5 h-5 text-brand-gold"></i><a href="mailto:support@thamanihighschool.org">support@thamanihighschool.org</a></li>
                     </ul>
                 </div>
             </div>

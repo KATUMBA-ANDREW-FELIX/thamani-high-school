@@ -31,7 +31,7 @@
     <div class="bg-brand-maroon text-white text-xs py-2 px-4 text-center font-medium">
         <div class="max-w-7xl mx-auto w-full flex justify-between items-center">
             <span>📍 THAMANI HIGH SCHOOL - Kakiri Main Campus, Wakiso District, Uganda</span>
-            <span class="hidden sm:inline">📞 Enquiries: +256 414 123 456 | ✉️ info@thamani.ac.ug</span>
+            <span class="hidden sm:inline">📞 Enquiries: 0782 690 261 | ✉️ support@thamanihighschool.org</span>
             <span class="bg-brand-gold text-brand-green px-2.5 py-0.5 rounded font-bold uppercase tracking-wider text-[10px]">Term III 2026 Active</span>
         </div>
     </div>
@@ -56,6 +56,7 @@
                     <a href="calendar.php" class="nav-link px-3 py-2 rounded-md text-sm font-medium transition-colors text-gray-700 hover:text-brand-green">Calendar & Fees</a>
                     <a href="alumni.php" class="nav-link px-3 py-2 rounded-md text-sm font-medium transition-colors text-gray-700 hover:text-brand-green">Alumni</a>
                     <a href="map.php" class="nav-link px-3 py-2 rounded-md text-sm font-medium transition-colors text-gray-700 hover:text-brand-green">Campus Map</a>
+                    <a href="about.php" class="nav-link px-3 py-2 rounded-md text-sm font-medium transition-colors text-gray-700 hover:text-brand-green">About Us</a>
                     <a href="login.php" class="nav-link inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-bold text-white bg-brand-green hover:bg-brand-darkGreen">
                         <i data-lucide="log-in" class="w-4 h-4 text-brand-gold"></i> Portal Login
                     </a>
@@ -74,6 +75,7 @@
             <a href="calendar.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Calendar & Fees</a>
             <a href="alumni.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Alumni</a>
             <a href="map.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">Campus Map</a>
+            <a href="about.php" class="block px-3 py-2 rounded-md text-base font-medium text-gray-800 hover:bg-brand-lightGreen">About Us</a>
             <a href="login.php" class="block px-3 py-2 rounded-md text-base font-bold text-white bg-brand-green hover:bg-brand-darkGreen">Portal Login</a>
         </div>
     </nav>
@@ -95,23 +97,35 @@
                     <li class="py-4 flex justify-between items-center"><span class="font-semibold text-gray-800">Term Closing & Report Card Day</span><span class="text-brand-green font-bold text-base">4th December 2026</span></li>
                 </ul>
             </div>
-            <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
-                <h3 class="text-2xl font-bold text-brand-green mb-6 flex items-center gap-2"><i data-lucide="credit-card" class="w-6 h-6 text-brand-green"></i> Fee Structure Guidelines</h3>
-                <div class="space-y-4 text-sm">
-                    <div class="p-4 bg-brand-lightGreen rounded-xl flex justify-between items-center border border-brand-green/20">
-                        <div>
-                            <div class="font-bold text-brand-green text-base">O-Level Boarding (S1 - S4)</div>
-                            <div class="text-xs text-gray-600 mt-1">Includes Tuition, Meals, Lodging & Medical Cover</div>
-                        </div>
-                        <span class="font-bold text-brand-green text-lg">UGX 1,250,000</span>
-                    </div>
-                    <div class="p-4 bg-gray-50 rounded-xl flex justify-between items-center border border-gray-200">
-                        <div>
-                            <div class="font-bold text-gray-800 text-base">A-Level Boarding (S5 - S6)</div>
-                            <div class="text-xs text-gray-600 mt-1">Includes Lab Fees, Practical Materials & Prep</div>
-                        </div>
-                        <span class="font-bold text-brand-maroon text-lg">UGX 1,450,000</span>
-                    </div>
+            <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-gray-200">
+                <h3 class="text-2xl font-bold text-brand-maroon mb-5 flex items-center gap-2"><i data-lucide="credit-card" class="w-6 h-6"></i> 2027 Fee Structure</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-gray-100"><tr><th class="px-3 py-2">Item</th><th class="px-3 py-2 text-right">Amount (UGX)</th></tr></thead>
+                        <tbody class="divide-y divide-gray-200">
+                            <tr><td class="px-3 py-3">School Fees - Day Scholar</td><td class="px-3 py-3 text-right font-bold">800,000</td></tr>
+                            <tr><td class="px-3 py-3">Boarding fees</td><td class="px-3 py-3 text-right font-bold">1,200,000</td></tr>
+                            <tr><td class="px-3 py-3">Admission fee</td><td class="px-3 py-3 text-right font-bold">50,000</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h4 class="text-lg font-bold text-gray-900 mt-7 mb-3">Functional Fees</h4>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-gray-100"><tr><th class="px-3 py-2">Item</th><th class="px-3 py-2">Frequency</th><th class="px-3 py-2 text-right">Amount (UGX)</th></tr></thead>
+                        <tbody class="divide-y divide-gray-200">
+                            <tr><td class="px-3 py-2">ICT &amp; Internet Fee</td><td class="px-3 py-2">Termly</td><td class="px-3 py-2 text-right font-semibold">30,000</td></tr>
+                            <tr><td class="px-3 py-2">Medical Fee</td><td class="px-3 py-2">Termly</td><td class="px-3 py-2 text-right font-semibold">20,000</td></tr>
+                            <tr><td class="px-3 py-2">Library Fee</td><td class="px-3 py-2">Annual</td><td class="px-3 py-2 text-right font-semibold">20,000</td></tr>
+                            <tr><td class="px-3 py-2">Visitors card &amp; identity card</td><td class="px-3 py-2">Annual</td><td class="px-3 py-2 text-right font-semibold">20,000</td></tr>
+                            <tr><td class="px-3 py-2">Hair cut</td><td class="px-3 py-2">Termly</td><td class="px-3 py-2 text-right font-semibold">10,000</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-5 space-y-3 text-sm text-gray-700">
+                    <p><strong class="text-brand-maroon">Early Bird:</strong> The first 100 students registered by 6 December 2026 receive 10% off 2027 tuition.</p>
+                    <p><strong class="text-brand-maroon">Sibling discounts:</strong> 5% for the second child and 10% for the third child.</p>
+                    <p><strong class="text-brand-maroon">Founders Scholarship Scheme:</strong> Scholarships for high-performing but needy learners, sustained across years of study provided the student maintains consistent performance.</p>
                 </div>
             </div>
         </div>
@@ -139,15 +153,16 @@
                         <li><a href="library.php" class="hover:text-brand-gold transition-colors">Digital Library</a></li>
                         <li><a href="calendar.php" class="hover:text-brand-gold transition-colors">Academic Calendar</a></li>
                         <li><a href="alumni.php" class="hover:text-brand-gold transition-colors">Alumni Network</a></li>
+                        <li><a href="about.php" class="hover:text-brand-gold transition-colors">About Us</a></li>
                         <li><a href="login.php" class="hover:text-brand-gold transition-colors">Portal Login</a></li>
                     </ul>
                 </div>
                 <div>
                     <h3 class="text-2xl font-bold mb-4">Contact Us</h3>
                     <ul class="space-y-4 text-gray-300 text-sm">
-                        <li class="flex items-center gap-3"><i data-lucide="map-pin" class="w-5 h-5 text-brand-gold"></i><span>Plot 45, Education Road, Kampala, Uganda</span></li>
-                        <li class="flex items-center gap-3"><i data-lucide="phone" class="w-5 h-5 text-brand-gold"></i><span>+256 414 123 456</span></li>
-                        <li class="flex items-center gap-3"><i data-lucide="mail" class="w-5 h-5 text-brand-gold"></i><span>info@thamani.ac.ug</span></li>
+                        <li class="flex items-center gap-3"><i data-lucide="map-pin" class="w-5 h-5 text-brand-gold"></i><span>P.O. Box 212718, GPO Kampala, Uganda. Block 191, Plot 19/1083 Kiterede, Kakiri Town Council, Busiro North, Wakiso District, Uganda.</span></li>
+                        <li class="flex items-center gap-3"><i data-lucide="phone" class="w-5 h-5 text-brand-gold"></i><a href="tel:+256782690261">0782 690 261</a></li>
+                        <li class="flex items-center gap-3"><i data-lucide="mail" class="w-5 h-5 text-brand-gold"></i><a href="mailto:support@thamanihighschool.org">support@thamanihighschool.org</a></li>
                     </ul>
                 </div>
             </div>

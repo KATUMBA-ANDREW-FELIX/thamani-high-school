@@ -29,7 +29,9 @@ function calendar_event_badge_class(string $category): string {
 }
 
 require_once 'conn.php';
+require_once 'public_fee_structure.php';
 require_once 'bank_api_helper.php';
+$adminPublicFees = thamani_public_fee_structure_load($conn);
 
 // ---------- Stat counters ----------
 function safeCount($conn, string $sql): int {
@@ -217,6 +219,10 @@ if (empty($_SESSION['calendar_events_csrf_token'])) {
     $_SESSION['calendar_events_csrf_token'] = bin2hex(random_bytes(32));
 }
 $calendarEventsCsrfToken = $_SESSION['calendar_events_csrf_token'];
+if (empty($_SESSION['public_fees_csrf_token'])) {
+    $_SESSION['public_fees_csrf_token'] = bin2hex(random_bytes(32));
+}
+$publicFeesCsrfToken = $_SESSION['public_fees_csrf_token'];
 if (empty($_SESSION['student_profiles_csrf_token'])) {
     $_SESSION['student_profiles_csrf_token'] = bin2hex(random_bytes(32));
 }
@@ -1881,6 +1887,94 @@ if (!empty($_SESSION['admin_flash'])) {
 
             <!-- TAB 5: CALENDAR & FEES -->
             <div id="tab-admin-calendar" class="admin-tab-content hidden space-y-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <div class="mb-6 border-b border-gray-100 pb-4">
+                        <h3 class="text-xl font-black text-gray-900 flex items-center gap-2">
+                            <i data-lucide="badge-dollar-sign" class="w-6 h-6 text-amber-600"></i> Public Fees Structure
+                        </h3>
+                        <p class="text-xs text-gray-500 mt-1">Edit the fees and discounts shown on the public Calendar &amp; Fees page.</p>
+                    </div>
+                    <form action="admin_public_fees_actions.php" method="post" class="space-y-6">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($publicFeesCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                        <div class="grid md:grid-cols-3 gap-4">
+                            <div>
+                                <label for="public-fees-year" class="block text-xs font-bold text-gray-700 uppercase mb-1">Fee year</label>
+                                <input id="public-fees-year" name="year" type="number" min="2020" max="2100" step="1" required value="<?= htmlspecialchars($adminPublicFees['year'], ENT_QUOTES, 'UTF-8') ?>" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label for="public-fees-description" class="block text-xs font-bold text-gray-700 uppercase mb-1">Fee description</label>
+                                <input id="public-fees-description" name="description" type="text" maxlength="300" value="<?= htmlspecialchars($adminPublicFees['description'], ENT_QUOTES, 'UTF-8') ?>" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                            </div>
+                        </div>
+
+                        <div class="grid lg:grid-cols-2 gap-6">
+                            <fieldset class="space-y-3">
+                                <legend class="text-sm font-bold text-gray-900 mb-3">School Fees</legend>
+                                <?php foreach ($adminPublicFees['school_fees'] as $index => $fee): ?>
+                                    <div class="grid sm:grid-cols-[1fr_180px] gap-3 p-3 rounded-xl bg-gray-50 border border-gray-100">
+                                        <div>
+                                            <label for="school-fee-name-<?= $index ?>" class="block text-xs font-semibold text-gray-600 mb-1">Fee name</label>
+                                            <input id="school-fee-name-<?= $index ?>" name="school_fees[<?= $index ?>][name]" type="text" maxlength="100" required value="<?= htmlspecialchars($fee['name'], ENT_QUOTES, 'UTF-8') ?>" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                                        </div>
+                                        <div>
+                                            <label for="school-fee-amount-<?= $index ?>" class="block text-xs font-semibold text-gray-600 mb-1">Amount (UGX)</label>
+                                            <input id="school-fee-amount-<?= $index ?>" name="school_fees[<?= $index ?>][amount]" type="number" min="0" max="2000000000" step="1" required value="<?= (int)$fee['amount'] ?>" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            </fieldset>
+
+                            <fieldset class="space-y-3">
+                                <legend class="text-sm font-bold text-gray-900 mb-3">Functional Fees</legend>
+                                <?php foreach ($adminPublicFees['functional_fees'] as $index => $fee): ?>
+                                    <div class="grid sm:grid-cols-[1fr_120px_150px] gap-3 p-3 rounded-xl bg-gray-50 border border-gray-100">
+                                        <div>
+                                            <label for="functional-fee-name-<?= $index ?>" class="block text-xs font-semibold text-gray-600 mb-1">Fee name</label>
+                                            <input id="functional-fee-name-<?= $index ?>" name="functional_fees[<?= $index ?>][name]" type="text" maxlength="100" required value="<?= htmlspecialchars($fee['name'], ENT_QUOTES, 'UTF-8') ?>" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                                        </div>
+                                        <div>
+                                            <label for="functional-fee-frequency-<?= $index ?>" class="block text-xs font-semibold text-gray-600 mb-1">Frequency</label>
+                                            <select id="functional-fee-frequency-<?= $index ?>" name="functional_fees[<?= $index ?>][frequency]" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                                                <?php foreach (['Termly', 'Annual', 'One-time'] as $frequency): ?>
+                                                    <option value="<?= $frequency ?>" <?= $fee['frequency'] === $frequency ? 'selected' : '' ?>><?= $frequency ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label for="functional-fee-amount-<?= $index ?>" class="block text-xs font-semibold text-gray-600 mb-1">Amount (UGX)</label>
+                                            <input id="functional-fee-amount-<?= $index ?>" name="functional_fees[<?= $index ?>][amount]" type="number" min="0" max="2000000000" step="1" required value="<?= (int)$fee['amount'] ?>" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            </fieldset>
+                        </div>
+
+                        <fieldset>
+                            <legend class="text-sm font-bold text-gray-900 mb-3">Discounts &amp; Scholarships</legend>
+                            <div class="grid lg:grid-cols-3 gap-4">
+                                <?php foreach ($adminPublicFees['discounts'] as $index => $discount): ?>
+                                    <div class="space-y-3 p-4 rounded-xl bg-gray-50 border border-gray-100">
+                                        <div>
+                                            <label for="discount-title-<?= $index ?>" class="block text-xs font-semibold text-gray-600 mb-1">Title</label>
+                                            <input id="discount-title-<?= $index ?>" name="discounts[<?= $index ?>][title]" type="text" maxlength="100" required value="<?= htmlspecialchars($discount['title'], ENT_QUOTES, 'UTF-8') ?>" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                                        </div>
+                                        <div>
+                                            <label for="discount-description-<?= $index ?>" class="block text-xs font-semibold text-gray-600 mb-1">Description</label>
+                                            <textarea id="discount-description-<?= $index ?>" name="discounts[<?= $index ?>][description]" rows="4" maxlength="500" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none"><?= htmlspecialchars($discount['description'], ENT_QUOTES, 'UTF-8') ?></textarea>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </fieldset>
+
+                        <div class="flex justify-end">
+                            <button type="submit" class="inline-flex items-center gap-2 px-5 py-3 bg-brand-maroon text-white font-bold rounded-xl text-sm hover:bg-red-900 transition-colors shadow-sm">
+                                <i data-lucide="save" class="w-4 h-4"></i> Save Public Fees
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
                 <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
                     <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6 border-b border-gray-100 pb-4">
                         <div>

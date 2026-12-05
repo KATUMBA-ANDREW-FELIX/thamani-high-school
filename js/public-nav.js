@@ -7,6 +7,7 @@
         'calendar',
         'alumni',
         'map',
+        'about',
         'timetables'
     ]);
 
