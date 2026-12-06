@@ -30,9 +30,12 @@ $resetPassword       = !empty($_POST['reset_password']);
 $classesTaughtRaw = $_POST['classes_taught'] ?? [];
 $classesList = [];
 if (is_array($classesTaughtRaw)) {
-    $classesList = array_values(array_filter(array_map('trim', $classesTaughtRaw)));
+    $classesList = array_values(array_unique(array_filter(
+        array_map(static function ($value): string { return trim((string)$value); }, array_filter($classesTaughtRaw, 'is_scalar')),
+        static function (string $value): bool { return $value !== ''; }
+    )));
 } else {
-    $classesList = array_values(array_filter(array_map('trim', explode(',', (string)$classesTaughtRaw))));
+    $classesList = array_values(array_unique(array_filter(array_map('trim', explode(',', (string)$classesTaughtRaw)))));
 }
 $classesTaught = implode(', ', $classesList);
 
@@ -40,11 +43,14 @@ $classesTaught = implode(', ', $classesList);
 $subjectsTaughtRaw = $_POST['subjects_taught'] ?? [];
 $subjectsList = [];
 if (is_array($subjectsTaughtRaw)) {
-    $subjectsList = array_values(array_filter(array_map('trim', $subjectsTaughtRaw)));
+    $subjectsList = array_values(array_unique(array_filter(
+        array_map(static function ($value): string { return trim((string)$value); }, array_filter($subjectsTaughtRaw, 'is_scalar')),
+        static function (string $value): bool { return $value !== ''; }
+    )));
 } else {
-    $subjectsList = array_values(array_filter(array_map('trim', explode(',', (string)$subjectsTaughtRaw))));
+    $subjectsList = array_values(array_unique(array_filter(array_map('trim', explode(',', (string)$subjectsTaughtRaw)))));
 }
-if ($department !== '' && !in_array($department, $subjectsList, true)) {
+if ($department !== '' && empty($subjectsList)) {
     $subjectsList[] = $department;
 }
 
@@ -52,9 +58,12 @@ if ($department !== '' && !in_array($department, $subjectsList, true)) {
 $streamsTaughtRaw = $_POST['streams_taught'] ?? ['Stream A', 'Stream B'];
 $streamsList = [];
 if (is_array($streamsTaughtRaw)) {
-    $streamsList = array_values(array_filter(array_map('trim', $streamsTaughtRaw)));
+    $streamsList = array_values(array_unique(array_filter(
+        array_map(static function ($value): string { return trim((string)$value); }, array_filter($streamsTaughtRaw, 'is_scalar')),
+        static function (string $value): bool { return $value !== ''; }
+    )));
 } else {
-    $streamsList = array_values(array_filter(array_map('trim', explode(',', (string)$streamsTaughtRaw))));
+    $streamsList = array_values(array_unique(array_filter(array_map('trim', explode(',', (string)$streamsTaughtRaw)))));
 }
 if (empty($streamsList) || in_array('All Streams', $streamsList, true)) {
     $streamsList = ['Stream A', 'Stream B'];
@@ -73,6 +82,12 @@ if ($staffId === '') {
 }
 if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
     $errors[] = 'Valid email address is required.';
+}
+if (count($subjectsList) > 2) {
+    $errors[] = 'A teacher can be assigned a maximum of 2 subjects.';
+}
+if (count($classesList) > 3) {
+    $errors[] = 'A teacher can be assigned a maximum of 3 classes.';
 }
 
 if (empty($errors)) {
@@ -96,6 +111,7 @@ if (!empty($errors)) {
     exit;
 }
 
+$teacherUpdateSucceeded = false;
 if ($resetPassword) {
     $defaultPassword = 'Admin@2026';
     $hash = password_hash($defaultPassword, PASSWORD_BCRYPT);
@@ -105,8 +121,13 @@ if ($resetPassword) {
     $upStmt = thamani_db_prepare($conn, $updateSql);
     if ($upStmt) {
         thamani_db_stmt_bind_param($upStmt, "sssssisssiiiisi", $staffId, $fullName, $email, $phone, $department, $isClassTeacher, $classTeacherOf, $classTeacherStream, $classesTaught, $canViewEnrollments, $canManageDutyRoster, $canSendSms, $isActive, $hash, $id);
-        $res = thamani_db_stmt_execute($upStmt);
+        $teacherUpdateSucceeded = thamani_db_stmt_execute($upStmt);
+        if (!$teacherUpdateSucceeded) {
+            error_log('[Admin Edit Teacher Execute] ' . thamani_db_stmt_error($upStmt));
+        }
         thamani_db_stmt_close($upStmt);
+    } else {
+        error_log('[Admin Edit Teacher Prepare] ' . thamani_db_error($conn));
     }
 } else {
     $updateSql = "UPDATE teachers 
@@ -115,35 +136,60 @@ if ($resetPassword) {
     $upStmt = thamani_db_prepare($conn, $updateSql);
     if ($upStmt) {
         thamani_db_stmt_bind_param($upStmt, "sssssisssiiiii", $staffId, $fullName, $email, $phone, $department, $isClassTeacher, $classTeacherOf, $classTeacherStream, $classesTaught, $canViewEnrollments, $canManageDutyRoster, $canSendSms, $isActive, $id);
-        $res = thamani_db_stmt_execute($upStmt);
+        $teacherUpdateSucceeded = thamani_db_stmt_execute($upStmt);
+        if (!$teacherUpdateSucceeded) {
+            error_log('[Admin Edit Teacher Execute] ' . thamani_db_stmt_error($upStmt));
+        }
         thamani_db_stmt_close($upStmt);
+    } else {
+        error_log('[Admin Edit Teacher Prepare] ' . thamani_db_error($conn));
     }
 }
 
-// AUTOMATIC SUBJECT ALLOCATION SYNC ON EDIT
+$setError = function (string $message): void {
+    $_SESSION['admin_flash'] = ['type' => 'error', 'message' => $message];
+    header('Location: admin_dashboard.php?tab=tab-admin-teachers#tab-admin-teachers');
+    exit;
+};
+if (!$teacherUpdateSucceeded) {
+    $setError('Could not update the teacher profile.');
+}
+
+$deleteAssignments = thamani_db_prepare($conn, 'DELETE FROM teacher_subject_assignments WHERE teacher_id = ?');
+if (!$deleteAssignments) {
+    error_log('[Admin Edit Teacher Assignments Prepare] ' . thamani_db_error($conn));
+    $setError('Teacher profile was updated, but subject allocations could not be synchronized.');
+}
+thamani_db_stmt_bind_param($deleteAssignments, 'i', $id);
+$assignmentsDeleted = thamani_db_stmt_execute($deleteAssignments);
+if (!$assignmentsDeleted) {
+    error_log('[Admin Edit Teacher Assignments Delete] ' . thamani_db_stmt_error($deleteAssignments));
+}
+thamani_db_stmt_close($deleteAssignments);
+if (!$assignmentsDeleted) {
+    $setError('Teacher profile was updated, but subject allocations could not be synchronized.');
+}
+
 $autoCount = 0;
 if ($id > 0 && !empty($subjectsList) && !empty($classesList)) {
     foreach ($subjectsList as $sub) {
         foreach ($classesList as $cls) {
             foreach ($streamsList as $strm) {
-                $chkA = thamani_db_prepare($conn, "SELECT id FROM teacher_subject_assignments WHERE teacher_id = ? AND subject = ? AND class_level = ? AND stream = ? LIMIT 1");
-                if ($chkA) {
-                    thamani_db_stmt_bind_param($chkA, "isss", $id, $sub, $cls, $strm);
-                    thamani_db_stmt_execute($chkA);
-                    $resA = thamani_db_stmt_get_result($chkA);
-                    $existsA = $resA ? thamani_db_fetch_assoc($resA) : null;
-                    thamani_db_stmt_close($chkA);
-
-                    if (!$existsA) {
-                        $insA = thamani_db_prepare($conn, "INSERT INTO teacher_subject_assignments (teacher_id, subject, class_level, stream) VALUES (?, ?, ?, ?)");
-                        if ($insA) {
-                            thamani_db_stmt_bind_param($insA, "isss", $id, $sub, $cls, $strm);
-                            thamani_db_stmt_execute($insA);
-                            thamani_db_stmt_close($insA);
-                            $autoCount++;
-                        }
-                    }
+                $insA = thamani_db_prepare($conn, "INSERT INTO teacher_subject_assignments (teacher_id, subject, class_level, stream) VALUES (?, ?, ?, ?)");
+                if (!$insA) {
+                    error_log('[Admin Edit Teacher Assignment Prepare] ' . thamani_db_error($conn));
+                    $setError('Teacher profile was updated, but subject allocations could not be synchronized.');
                 }
+                thamani_db_stmt_bind_param($insA, "isss", $id, $sub, $cls, $strm);
+                $assignmentSaved = thamani_db_stmt_execute($insA);
+                if (!$assignmentSaved) {
+                    error_log('[Admin Edit Teacher Assignment Insert] ' . thamani_db_stmt_error($insA));
+                }
+                thamani_db_stmt_close($insA);
+                if (!$assignmentSaved) {
+                    $setError('Teacher profile was updated, but subject allocations could not be synchronized.');
+                }
+                $autoCount++;
             }
         }
     }

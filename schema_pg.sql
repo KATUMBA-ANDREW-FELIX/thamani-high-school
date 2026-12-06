@@ -70,6 +70,17 @@ CREATE TABLE IF NOT EXISTS admins (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS admin_audit_trail (
+    id SERIAL PRIMARY KEY,
+    admin_id INT NOT NULL,
+    admin_name VARCHAR(255) NOT NULL,
+    action_description TEXT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    acknowledged_by_admin_id INT,
+    acknowledged_by_name VARCHAR(255),
+    acknowledged_at TIMESTAMP WITH TIME ZONE
+);
+
 -- 4. Alumni Table
 CREATE TABLE IF NOT EXISTS alumni (
     id SERIAL PRIMARY KEY,

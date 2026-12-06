@@ -278,6 +278,17 @@ if (!class_exists('ThamaniPolyfillConn')) {
                         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
                     );
 
+                    CREATE TABLE IF NOT EXISTS admin_audit_trail (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        admin_id INTEGER NOT NULL,
+                        admin_name TEXT NOT NULL,
+                        action_description TEXT NOT NULL,
+                        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                        acknowledged_by_admin_id INTEGER,
+                        acknowledged_by_name TEXT,
+                        acknowledged_at DATETIME
+                    );
+
                     CREATE TABLE IF NOT EXISTS alumni (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         name TEXT,
@@ -692,6 +703,22 @@ if (!class_exists('ThamaniPolyfillConn')) {
 
             // Safe auto-migration for existing database schemas (PostgreSQL & SQLite)
             if ($this->driver === 'pgsql') {
+                try {
+                    $this->pdo->exec("
+                        CREATE TABLE IF NOT EXISTS admin_audit_trail (
+                            id SERIAL PRIMARY KEY,
+                            admin_id INT NOT NULL,
+                            admin_name VARCHAR(255) NOT NULL,
+                            action_description TEXT NOT NULL,
+                            created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                            acknowledged_by_admin_id INT,
+                            acknowledged_by_name VARCHAR(255),
+                            acknowledged_at TIMESTAMP WITH TIME ZONE
+                        )
+                    ");
+                } catch (Exception $e) {
+                    error_log('[ThamaniPolyfillConn] Admin audit schema init warning: ' . $e->getMessage());
+                }
                 try { $this->pdo->exec("ALTER TABLE alumni ADD COLUMN IF NOT EXISTS editor_password_hash VARCHAR(255)"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE alumni ADD COLUMN IF NOT EXISTS is_page_editor INT DEFAULT 0"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE alumni ADD COLUMN IF NOT EXISTS editor_active INT DEFAULT 0"); } catch (Exception $e) {}
@@ -745,6 +772,7 @@ if (!class_exists('ThamaniPolyfillConn')) {
                 try { $this->pdo->exec("ALTER TABLE bank_integrations ADD COLUMN IF NOT EXISTS webhook_secret TEXT"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE teachers ADD COLUMN IF NOT EXISTS can_send_sms INT DEFAULT 0"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE teachers ADD COLUMN IF NOT EXISTS phone VARCHAR(30)"); } catch (Exception $e) {}
+                try { $this->pdo->exec("ALTER TABLE teachers ADD COLUMN IF NOT EXISTS last_login TIMESTAMP WITH TIME ZONE"); } catch (Exception $e) {}
                 try {
                     $this->pdo->exec("
                         CREATE TABLE IF NOT EXISTS sms_contacts (
@@ -807,6 +835,22 @@ if (!class_exists('ThamaniPolyfillConn')) {
                     ");
                 } catch (Exception $e) {}
             } else {
+                try {
+                    $this->pdo->exec("
+                        CREATE TABLE IF NOT EXISTS admin_audit_trail (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            admin_id INTEGER NOT NULL,
+                            admin_name TEXT NOT NULL,
+                            action_description TEXT NOT NULL,
+                            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                            acknowledged_by_admin_id INTEGER,
+                            acknowledged_by_name TEXT,
+                            acknowledged_at DATETIME
+                        )
+                    ");
+                } catch (Exception $e) {
+                    error_log('[ThamaniPolyfillConn] Admin audit schema init warning: ' . $e->getMessage());
+                }
                 try { $this->pdo->exec("ALTER TABLE alumni ADD COLUMN editor_password_hash TEXT"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE alumni ADD COLUMN is_page_editor INTEGER DEFAULT 0"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE alumni ADD COLUMN editor_active INTEGER DEFAULT 0"); } catch (Exception $e) {}
@@ -846,6 +890,7 @@ if (!class_exists('ThamaniPolyfillConn')) {
                 try { $this->pdo->exec("ALTER TABLE bank_integrations ADD COLUMN webhook_secret TEXT"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE teachers ADD COLUMN can_send_sms INTEGER DEFAULT 0"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE teachers ADD COLUMN phone TEXT"); } catch (Exception $e) {}
+                try { $this->pdo->exec("ALTER TABLE teachers ADD COLUMN last_login DATETIME"); } catch (Exception $e) {}
             }
 
             // Ensure default admin exists (never overwrite an already-changed live password)

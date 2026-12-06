@@ -162,12 +162,150 @@ switch ($action) {
             break;
         }
 
+        $teacherCheck = thamani_db_prepare($conn, 'SELECT classes_taught FROM teachers WHERE id = ? LIMIT 1');
+        if (!$teacherCheck) {
+            error_log('[Subject Teacher Assignment Teacher Check Prepare] ' . thamani_db_error($conn));
+            $_SESSION['admin_flash'] = ['type' => 'error', 'message' => 'Could not verify the selected teacher.'];
+            break;
+        }
+        thamani_db_stmt_bind_param($teacherCheck, 'i', $teacherId);
+        $teacherCheckExecuted = thamani_db_stmt_execute($teacherCheck);
+        $teacherCheckResult = $teacherCheckExecuted ? thamani_db_stmt_get_result($teacherCheck) : false;
+        $selectedTeacher = $teacherCheckResult ? thamani_db_fetch_assoc($teacherCheckResult) : null;
+        if (!$teacherCheckExecuted) {
+            error_log('[Subject Teacher Assignment Teacher Check] ' . thamani_db_stmt_error($teacherCheck));
+        }
+        thamani_db_stmt_close($teacherCheck);
+        if (!$teacherCheckExecuted || !$selectedTeacher) {
+            $_SESSION['admin_flash'] = ['type' => 'error', 'message' => 'The selected teacher could not be found.'];
+            break;
+        }
+
+        $existingAssignment = thamani_db_prepare(
+            $conn,
+            'SELECT id FROM teacher_subject_assignments
+             WHERE teacher_id = ? AND subject = ? AND class_level = ? AND stream = ? LIMIT 1'
+        );
+        if (!$existingAssignment) {
+            error_log('[Subject Teacher Assignment Duplicate Check Prepare] ' . thamani_db_error($conn));
+            $_SESSION['admin_flash'] = ['type' => 'error', 'message' => 'Could not verify the requested subject assignment.'];
+            break;
+        }
+        thamani_db_stmt_bind_param($existingAssignment, 'isss', $teacherId, $subject, $classLevel, $stream);
+        $existingAssignmentExecuted = thamani_db_stmt_execute($existingAssignment);
+        $existingAssignmentResult = $existingAssignmentExecuted ? thamani_db_stmt_get_result($existingAssignment) : false;
+        $duplicateAssignment = $existingAssignmentResult ? thamani_db_fetch_assoc($existingAssignmentResult) : null;
+        if (!$existingAssignmentExecuted) {
+            error_log('[Subject Teacher Assignment Duplicate Check] ' . thamani_db_stmt_error($existingAssignment));
+        }
+        thamani_db_stmt_close($existingAssignment);
+        if (!$existingAssignmentExecuted) {
+            $_SESSION['admin_flash'] = ['type' => 'error', 'message' => 'Could not verify the requested subject assignment.'];
+            break;
+        }
+        if ($duplicateAssignment) {
+            $_SESSION['admin_flash'] = ['type' => 'error', 'message' => 'This teacher already has that subject assignment for the selected class and stream.'];
+            break;
+        }
+
+        $assignmentCounts = thamani_db_prepare(
+            $conn,
+            'SELECT COUNT(DISTINCT subject) AS subject_count
+             FROM teacher_subject_assignments WHERE teacher_id = ?'
+        );
+        if (!$assignmentCounts) {
+            error_log('[Subject Teacher Assignment Counts Prepare] ' . thamani_db_error($conn));
+            $_SESSION['admin_flash'] = ['type' => 'error', 'message' => 'Could not check the teacher assignment limits.'];
+            break;
+        }
+        thamani_db_stmt_bind_param($assignmentCounts, 'i', $teacherId);
+        $countsExecuted = thamani_db_stmt_execute($assignmentCounts);
+        $countsResult = $countsExecuted ? thamani_db_stmt_get_result($assignmentCounts) : false;
+        $counts = $countsResult ? thamani_db_fetch_assoc($countsResult) : null;
+        if (!$countsExecuted) {
+            error_log('[Subject Teacher Assignment Counts] ' . thamani_db_stmt_error($assignmentCounts));
+        }
+        thamani_db_stmt_close($assignmentCounts);
+        if (!$countsExecuted || !$counts) {
+            $_SESSION['admin_flash'] = ['type' => 'error', 'message' => 'Could not check the teacher assignment limits.'];
+            break;
+        }
+
+        $hasSubject = thamani_db_prepare(
+            $conn,
+            'SELECT id FROM teacher_subject_assignments WHERE teacher_id = ? AND subject = ? LIMIT 1'
+        );
+        if (!$hasSubject) {
+            error_log('[Subject Teacher Assignment Subject Check Prepare] ' . thamani_db_error($conn));
+            $_SESSION['admin_flash'] = ['type' => 'error', 'message' => 'Could not check the teacher subject limit.'];
+            break;
+        }
+        thamani_db_stmt_bind_param($hasSubject, 'is', $teacherId, $subject);
+        $hasSubjectExecuted = thamani_db_stmt_execute($hasSubject);
+        $hasSubjectResult = $hasSubjectExecuted ? thamani_db_stmt_get_result($hasSubject) : false;
+        $subjectAlreadyAssigned = $hasSubjectResult ? thamani_db_fetch_assoc($hasSubjectResult) : null;
+        if (!$hasSubjectExecuted) {
+            error_log('[Subject Teacher Assignment Subject Check] ' . thamani_db_stmt_error($hasSubject));
+        }
+        thamani_db_stmt_close($hasSubject);
+        if (!$hasSubjectExecuted) {
+            $_SESSION['admin_flash'] = ['type' => 'error', 'message' => 'Could not check the teacher subject limit.'];
+            break;
+        }
+        if (!$subjectAlreadyAssigned && (int)$counts['subject_count'] >= 2) {
+            $_SESSION['admin_flash'] = ['type' => 'error', 'message' => 'A teacher can be assigned a maximum of 2 subjects.'];
+            break;
+        }
+
+        $teacherClasses = array_filter(array_map('trim', explode(',', (string)($selectedTeacher['classes_taught'] ?? ''))));
+        $assignedClasses = thamani_db_prepare(
+            $conn,
+            'SELECT DISTINCT class_level FROM teacher_subject_assignments WHERE teacher_id = ?'
+        );
+        if (!$assignedClasses) {
+            error_log('[Subject Teacher Assignment Class Check Prepare] ' . thamani_db_error($conn));
+            $_SESSION['admin_flash'] = ['type' => 'error', 'message' => 'Could not check the teacher class limit.'];
+            break;
+        }
+        thamani_db_stmt_bind_param($assignedClasses, 'i', $teacherId);
+        $classesExecuted = thamani_db_stmt_execute($assignedClasses);
+        $classesResult = $classesExecuted ? thamani_db_stmt_get_result($assignedClasses) : false;
+        $teacherClasses = array_fill_keys($teacherClasses, true);
+        if ($classesResult) {
+            while ($assignedClass = thamani_db_fetch_assoc($classesResult)) {
+                $assignedClassName = trim((string)($assignedClass['class_level'] ?? ''));
+                if ($assignedClassName !== '') {
+                    $teacherClasses[$assignedClassName] = true;
+                }
+            }
+        }
+        if (!$classesExecuted) {
+            error_log('[Subject Teacher Assignment Class Check] ' . thamani_db_stmt_error($assignedClasses));
+        }
+        thamani_db_stmt_close($assignedClasses);
+        if (!$classesExecuted) {
+            $_SESSION['admin_flash'] = ['type' => 'error', 'message' => 'Could not check the teacher class limit.'];
+            break;
+        }
+        if (!isset($teacherClasses[$classLevel]) && count($teacherClasses) >= 3) {
+            $_SESSION['admin_flash'] = ['type' => 'error', 'message' => 'A teacher can be assigned a maximum of 3 classes.'];
+            break;
+        }
+
         $ins = thamani_db_prepare($conn, "INSERT INTO teacher_subject_assignments (teacher_id, subject, class_level, stream) VALUES (?, ?, ?, ?)");
         if ($ins) {
             thamani_db_stmt_bind_param($ins, "isss", $teacherId, $subject, $classLevel, $stream);
-            thamani_db_stmt_execute($ins);
+            $saved = thamani_db_stmt_execute($ins);
+            if (!$saved) {
+                error_log('[Subject Teacher Assignment Insert] ' . thamani_db_stmt_error($ins));
+            }
             thamani_db_stmt_close($ins);
-            $_SESSION['admin_flash'] = ['type' => 'success', 'message' => "Teacher assigned to {$subject} ({$classLevel} - {$stream}) successfully."];
+            $_SESSION['admin_flash'] = $saved
+                ? ['type' => 'success', 'message' => "Teacher assigned to {$subject} ({$classLevel} - {$stream}) successfully."]
+                : ['type' => 'error', 'message' => 'Could not save the requested subject assignment.'];
+        } else {
+            error_log('[Subject Teacher Assignment Insert Prepare] ' . thamani_db_error($conn));
+            $_SESSION['admin_flash'] = ['type' => 'error', 'message' => 'Could not save the requested subject assignment.'];
         }
         break;
 

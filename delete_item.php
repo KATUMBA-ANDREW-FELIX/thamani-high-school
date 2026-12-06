@@ -22,10 +22,16 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 require_once 'conn.php';
+require_once 'auth_admin.php';
 require_once 'cloudinary_helper.php';
 
 $type       = trim($_POST['type']        ?? '');
 $id         = (int)($_POST['id']         ?? 0);
+
+if ($isAdmin && function_exists('thamani_audit_admin_action')) {
+    $safeType = preg_replace('/[^A-Za-z0-9_-]/', '', substr($type, 0, 40));
+    thamani_audit_admin_action($conn, 'Submitted record deletion for ' . $safeType . ' record #' . max(0, $id));
+}
 
 $tabMap = [
     'teacher'     => 'tab-admin-teachers',

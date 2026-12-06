@@ -68,7 +68,7 @@ if ($profileStudentsRes) {
 }
 
 $allStudents = [];
-$rs = thamani_db_query($conn, "SELECT id, full_name, date_of_birth, gender, nationality, lin_number, previous_school, class_level, stream, guardian_name, guardian_relationship, guardian_phone, guardian_email, guardian_address, guardian_occupation, emergency_name, emergency_phone, medical_notes, academic_doc_path, recommendation_doc_path, medical_doc_path, status, registered_at FROM students ORDER BY registered_at DESC");
+$rs = thamani_db_query($conn, "SELECT id, full_name, date_of_birth, gender, nationality, lin_number, previous_school, class_level, stream, guardian_name, guardian_relationship, guardian_phone, guardian_email, guardian_address, guardian_occupation, emergency_name, emergency_phone, medical_notes, academic_doc_path, recommendation_doc_path, medical_doc_path, status, registered_at, last_login FROM students ORDER BY registered_at DESC");
 if ($rs) while ($r = thamani_db_fetch_assoc($rs)) $allStudents[] = $r;
 
 $feesClasses = [
@@ -162,7 +162,7 @@ $ra = thamani_db_query($conn, "SELECT id, name, year, profession, phone, email F
 if ($ra) while ($r = thamani_db_fetch_assoc($ra)) $allAlumni[] = $r;
 
 $allTeachers = [];
-$rt = thamani_db_query($conn, "SELECT id, staff_id, full_name, email, phone, department, is_class_teacher, class_teacher_of, class_teacher_stream, classes_taught, can_view_enrollments, can_manage_duty_roster, can_send_sms, is_active, created_at FROM teachers ORDER BY created_at DESC");
+$rt = thamani_db_query($conn, "SELECT id, staff_id, full_name, email, phone, department, is_class_teacher, class_teacher_of, class_teacher_stream, classes_taught, can_view_enrollments, can_manage_duty_roster, can_send_sms, is_active, created_at, last_login FROM teachers ORDER BY created_at DESC");
 if ($rt) while ($r = thamani_db_fetch_assoc($rt)) $allTeachers[] = $r;
 
 $allCalendar = [];
@@ -204,6 +204,28 @@ $allSubjectAssignments = [];
 $saRes = thamani_db_query($conn, "SELECT tsa.id, tsa.teacher_id, tsa.subject, tsa.class_level, tsa.stream, t.full_name as teacher_name, t.staff_id FROM teacher_subject_assignments tsa LEFT JOIN teachers t ON tsa.teacher_id = t.id ORDER BY tsa.class_level ASC, tsa.stream ASC, tsa.subject ASC");
 if ($saRes) while ($r = thamani_db_fetch_assoc($saRes)) $allSubjectAssignments[] = $r;
 
+$teacherSubjects = [];
+foreach ($allSubjectAssignments as $assignment) {
+    $teacherId = (int)$assignment['teacher_id'];
+    $subject = trim((string)$assignment['subject']);
+    if ($teacherId > 0 && $subject !== '') {
+        $teacherSubjects[$teacherId][$subject] = $subject;
+    }
+}
+foreach ($allTeachers as &$teacherRow) {
+    $teacherRow['subjects_taught'] = array_values($teacherSubjects[(int)$teacherRow['id']] ?? []);
+}
+unset($teacherRow);
+
+$ugSubjects = [
+    'Mathematics', 'Physics', 'Chemistry', 'Biology',
+    'English Language', 'Literature in English', 'Geography', 'History',
+    'Entrepreneurship', 'Agriculture', 'Computer Studies / ICT',
+    'CRE', 'IRE', 'Christian Religious Education (CRE)', 'Islamic Religious Education (IRE)',
+    'Fine Art', 'Physical Education', 'Luganda', 'Commerce / Entrepreneurship',
+    'Sub-Mathematics', 'General Paper (GP)'
+];
+
 $allGradingScales = [];
 $gsRes = thamani_db_query($conn, "SELECT id, scale_name, min_score, max_score, grade, points, remark, education_level FROM grading_scales ORDER BY education_level ASC, min_score DESC");
 if ($gsRes) while ($r = thamani_db_fetch_assoc($gsRes)) $allGradingScales[] = $r;
@@ -227,9 +249,30 @@ if (empty($_SESSION['student_profiles_csrf_token'])) {
     $_SESSION['student_profiles_csrf_token'] = bin2hex(random_bytes(32));
 }
 $studentProfilesCsrfToken = $_SESSION['student_profiles_csrf_token'];
+if (empty($_SESSION['admin_audit_csrf_token'])) {
+    $_SESSION['admin_audit_csrf_token'] = bin2hex(random_bytes(32));
+}
+$adminAuditCsrfToken = $_SESSION['admin_audit_csrf_token'];
+$adminAuditRows = [];
+$adminAuditResult = thamani_db_query(
+    $conn,
+    'SELECT id, admin_id, admin_name, action_description, created_at,
+            acknowledged_by_admin_id, acknowledged_by_name, acknowledged_at
+     FROM admin_audit_trail
+     ORDER BY CASE WHEN acknowledged_at IS NULL THEN 0 ELSE 1 END, created_at DESC
+     LIMIT 100'
+);
+if ($adminAuditResult) {
+    while ($auditRow = thamani_db_fetch_assoc($adminAuditResult)) {
+        $adminAuditRows[] = $auditRow;
+    }
+} else {
+    error_log('[Admin Audit Trail Fetch] ' . thamani_db_error($conn));
+}
 
 $allowedAdminTabs = [
     'tab-admin-overview',
+    'tab-admin-audit',
     'tab-admin-teachers',
     'tab-admin-enrollment',
     'tab-admin-student-profiles',
@@ -513,6 +556,9 @@ if (!empty($_SESSION['admin_flash'])) {
                 <button onclick="switchAdminTab('tab-admin-teachers');" id="btn-tab-admin-teachers" class="tab-btn <?= $activeAdminTab === 'tab-admin-teachers' ? 'active text-gray-900 bg-white shadow-sm' : 'text-gray-700 hover:text-gray-900 hover:bg-white/70' ?> px-6 py-3 rounded-xl text-xs font-bold transition-all flex items-center gap-2">
                     <i data-lucide="user-cog" class="w-4 h-4"></i> Teachers & Staff
                 </button>
+                <button onclick="switchAdminTab('tab-admin-audit');" id="btn-tab-admin-audit" class="tab-btn <?= $activeAdminTab === 'tab-admin-audit' ? 'active text-gray-900 bg-white shadow-sm' : 'text-gray-700 hover:text-gray-900 hover:bg-white/70' ?> px-6 py-3 rounded-xl text-xs font-bold transition-all flex items-center gap-2">
+                    <i data-lucide="shield-alert" class="w-4 h-4"></i> Audit Trail
+                </button>
                 <button onclick="switchAdminTab('tab-admin-enrollment');" id="btn-tab-admin-enrollment" class="tab-btn <?= $activeAdminTab === 'tab-admin-enrollment' ? 'active text-gray-900 bg-white shadow-sm' : 'text-gray-700 hover:text-gray-900 hover:bg-white/70' ?> px-6 py-3 rounded-xl text-xs font-bold transition-all flex items-center gap-2">
                     <i data-lucide="user-plus" class="w-4 h-4"></i> Enrollments (<?= $totalStudents ?>)
                 </button>
@@ -674,6 +720,7 @@ if (!empty($_SESSION['admin_flash'])) {
                                     <th class="p-3.5">Classes Taught</th>
                                     <th class="p-3.5">Status</th>
                                     <th class="p-3.5">Registered</th>
+                                    <th class="p-3.5">Last Login</th>
                                     <th class="p-3.5 text-right">Actions</th>
                                 </tr>
                             </thead>
@@ -718,6 +765,7 @@ if (!empty($_SESSION['admin_flash'])) {
                                                 </span>
                                             </td>
                                             <td class="p-3.5 text-xs text-gray-500 font-mono"><?= format_thamani_date($t['created_at'] ?? null) ?></td>
+                                            <td class="p-3.5 text-xs text-gray-600"><?= !empty($t['last_login']) ? format_thamani_date($t['last_login'], 'd M Y, h:i A') : 'Never' ?></td>
                                             <td class="p-3.5 text-right whitespace-nowrap space-x-1">
                                                 <button type="button" onclick="openEditTeacherModal(<?= htmlspecialchars(json_encode($t), ENT_QUOTES, 'UTF-8') ?>);" class="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-600 text-white font-bold rounded-xl text-xs hover:bg-amber-700 transition-colors shadow-sm">
                                                     <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Edit
@@ -734,10 +782,60 @@ if (!empty($_SESSION['admin_flash'])) {
                                         </tr>
                                     <?php endforeach; ?>
                                 <?php else: ?>
-                                    <tr><td colspan="8" class="p-8 text-center text-gray-500 text-sm">No teachers registered yet.</td></tr>
+                                    <tr><td colspan="9" class="p-8 text-center text-gray-500 text-sm">No teachers registered yet.</td></tr>
                                 <?php endif; ?>
                             </tbody>
                         </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-admin-audit" class="admin-tab-content <?= $activeAdminTab === 'tab-admin-audit' ? '' : 'hidden' ?> space-y-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <div class="mb-6 border-b border-gray-100 pb-4">
+                        <h3 class="text-xl font-black text-gray-900 flex items-center gap-2">
+                            <i data-lucide="shield-alert" class="w-6 h-6 text-red-600"></i> Administrator Audit Trail
+                        </h3>
+                        <p class="text-xs text-gray-500 mt-1">Admin-submitted changes are recorded with the administrator and timestamp. Another administrator must approve a statement before it can be dismissed; approved entries remain in the history.</p>
+                    </div>
+                    <div class="space-y-3">
+                        <?php if (!$adminAuditRows): ?>
+                            <div class="rounded-xl border border-gray-200 bg-gray-50 p-5 text-sm text-gray-500">No administrator actions have been recorded yet.</div>
+                        <?php else: ?>
+                            <?php foreach ($adminAuditRows as $auditRow): ?>
+                                <?php $isAcknowledged = !empty($auditRow['acknowledged_at']); ?>
+                                <article class="flex items-start justify-between gap-4 rounded-xl border p-4 <?= $isAcknowledged ? 'border-gray-200 bg-gray-50' : 'border-red-300 bg-red-50' ?>">
+                                    <div class="min-w-0">
+                                        <p class="text-sm font-bold <?= $isAcknowledged ? 'text-gray-800' : 'text-red-900' ?>">
+                                            <?= $isAcknowledged ? 'Approved audit entry' : 'Admin action submitted' ?>:
+                                            <?= htmlspecialchars((string)$auditRow['admin_name'], ENT_QUOTES, 'UTF-8') ?>
+                                            (Admin #<?= (int)$auditRow['admin_id'] ?>)
+                                            <?= htmlspecialchars((string)$auditRow['action_description'], ENT_QUOTES, 'UTF-8') ?>
+                                        </p>
+                                        <p class="mt-1 text-xs <?= $isAcknowledged ? 'text-gray-500' : 'text-red-700' ?>">
+                                            <?= htmlspecialchars(format_thamani_date($auditRow['created_at'] ?? null, 'd M Y, h:i A'), ENT_QUOTES, 'UTF-8') ?>
+                                            <?php if ($isAcknowledged): ?>
+                                                · Approved by <?= htmlspecialchars((string)$auditRow['acknowledged_by_name'], ENT_QUOTES, 'UTF-8') ?>
+                                                on <?= htmlspecialchars(format_thamani_date($auditRow['acknowledged_at'], 'd M Y, h:i A'), ENT_QUOTES, 'UTF-8') ?>
+                                            <?php endif; ?>
+                                        </p>
+                                    </div>
+                                    <?php if (!$isAcknowledged): ?>
+                                        <?php if ((int)$auditRow['admin_id'] !== (int)$admin['id']): ?>
+                                            <form action="admin_audit_acknowledge.php" method="post" class="shrink-0" onsubmit="return confirm('Approve and dismiss this statement? The audit entry will remain in history.');">
+                                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($adminAuditCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                                <input type="hidden" name="audit_id" value="<?= (int)$auditRow['id'] ?>">
+                                                <button type="submit" class="rounded-lg p-2 text-red-700 hover:bg-red-100" title="Approve and dismiss" aria-label="Approve and dismiss audit statement">
+                                                    <i data-lucide="x" class="h-5 w-5"></i>
+                                                </button>
+                                            </form>
+                                        <?php else: ?>
+                                            <span class="shrink-0 text-[11px] font-semibold text-red-700">Requires another admin</span>
+                                        <?php endif; ?>
+                                    <?php endif; ?>
+                                </article>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
@@ -1121,6 +1219,7 @@ if (!empty($_SESSION['admin_flash'])) {
                                     <th class="p-3.5">LIN / UNEB Index</th>
                                     <th class="p-3.5">Guardian Contact</th>
                                     <th class="p-3.5">Status</th>
+                                    <th class="p-3.5">Last Login</th>
                                     <th class="p-3.5 text-right">Actions</th>
                                 </tr>
                             </thead>
@@ -1151,6 +1250,7 @@ if (!empty($_SESSION['admin_flash'])) {
                                                     <?= htmlspecialchars($sStatus) ?>
                                                 </span>
                                             </td>
+                                            <td class="p-3.5 text-xs text-gray-600"><?= !empty($s['last_login']) ? format_thamani_date($s['last_login'], 'd M Y, h:i A') : 'Never' ?></td>
                                             <td class="p-3.5 text-right whitespace-nowrap">
                                                 <button onclick='showStudentModal(<?= json_encode($s, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>)'
                                                         class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-gray-900 text-amber-400 font-bold rounded-xl text-xs hover:bg-gray-800 transition-colors shadow-sm">
@@ -1168,7 +1268,7 @@ if (!empty($_SESSION['admin_flash'])) {
                                         </tr>
                                     <?php endforeach; ?>
                                 <?php else: ?>
-                                    <tr><td colspan="7" class="p-12 text-center text-gray-500 text-sm">No student enrollments registered yet.</td></tr>
+                                    <tr><td colspan="8" class="p-12 text-center text-gray-500 text-sm">No student enrollments registered yet.</td></tr>
                                 <?php endif; ?>
                             </tbody>
                         </table>
@@ -2827,23 +2927,16 @@ if (!empty($_SESSION['admin_flash'])) {
                         <label class="block text-xs font-black text-amber-950 uppercase flex items-center gap-1.5">
                             <i data-lucide="book-open" class="w-4 h-4 text-amber-600"></i> Subjects Taught by this Teacher <span class="text-amber-600">*</span>
                         </label>
-                        <p class="text-[11px] text-amber-800">Select all subjects this teacher is qualified to teach. Allocations per class & stream will be generated automatically.</p>
+                        <p class="text-[11px] text-amber-800">Select up to 2 subjects. Allocations per class & stream will be generated automatically.</p>
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
-                            <?php 
-                            $ugSubjects = [
-                                'Mathematics', 'Physics', 'Chemistry', 'Biology',
-                                'English Language', 'Literature in English', 'Geography', 'History',
-                                'Entrepreneurship', 'Agriculture', 'Computer Studies / ICT',
-                                'CRE', 'IRE', 'Fine Art', 'Physical Education'
-                            ];
-                            foreach ($ugSubjects as $subOpt): 
-                            ?>
+                            <?php foreach ($ugSubjects as $subOpt): ?>
                                 <label class="flex items-center gap-2 p-2 border border-amber-200/80 bg-white rounded-lg text-xs hover:bg-amber-100/50 cursor-pointer">
-                                    <input type="checkbox" name="subjects_taught[]" value="<?= $subOpt ?>" class="text-amber-600 rounded focus:ring-amber-500">
+                                    <input type="checkbox" name="subjects_taught[]" value="<?= htmlspecialchars($subOpt, ENT_QUOTES, 'UTF-8') ?>" class="teacher-subject-cb text-amber-600 rounded focus:ring-amber-500">
                                     <span class="font-medium text-gray-800"><?= $subOpt ?></span>
                                 </label>
                             <?php endforeach; ?>
                         </div>
+                        <p class="text-[11px] font-semibold text-amber-900">Select a maximum of 2 subjects.</p>
                     </div>
 
                     <!-- CLASSES TAUGHT -->
@@ -2852,11 +2945,12 @@ if (!empty($_SESSION['admin_flash'])) {
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                             <?php foreach (['Senior 1', 'Senior 2', 'Senior 3', 'Senior 4', 'Senior 5', 'Senior 6'] as $cOption): ?>
                                 <label class="flex items-center gap-2 p-2 border border-gray-200 rounded-lg text-xs hover:bg-gray-50 cursor-pointer">
-                                    <input type="checkbox" name="classes_taught[]" value="<?= $cOption ?>" class="text-amber-600 rounded focus:ring-amber-500">
+                                    <input type="checkbox" name="classes_taught[]" value="<?= $cOption ?>" class="teacher-class-cb text-amber-600 rounded focus:ring-amber-500">
                                     <span class="font-medium text-gray-800"><?= $cOption ?></span>
                                 </label>
                             <?php endforeach; ?>
                         </div>
+                        <p class="mt-1 text-[11px] font-semibold text-gray-600">Select a maximum of 3 classes.</p>
                     </div>
 
                     <!-- STREAMS TAUGHT -->
@@ -2989,13 +3083,27 @@ if (!empty($_SESSION['admin_flash'])) {
                         </label>
                     </div>
 
+                    <!-- EDIT SUBJECTS TAUGHT -->
+                    <div class="p-4 bg-amber-50/50 border border-amber-200 rounded-xl space-y-2">
+                        <label class="block text-xs font-black text-amber-950 uppercase">Subjects Taught</label>
+                        <p class="text-[11px] text-amber-800">Select up to 2 subjects.</p>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
+                            <?php foreach ($ugSubjects as $subOpt): ?>
+                                <label class="flex items-center gap-2 p-2 border border-amber-200/80 bg-white rounded-lg text-xs hover:bg-amber-100/50 cursor-pointer">
+                                    <input type="checkbox" name="subjects_taught[]" value="<?= htmlspecialchars($subOpt, ENT_QUOTES, 'UTF-8') ?>" class="teacher-subject-cb text-amber-600 rounded focus:ring-amber-500">
+                                    <span class="font-medium text-gray-800"><?= htmlspecialchars($subOpt, ENT_QUOTES, 'UTF-8') ?></span>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
                     <!-- EDIT CLASSES TAUGHT -->
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Classes Taught</label>
+                        <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Classes Taught (maximum 3)</label>
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                            <?php foreach (['Form 1', 'Form 2', 'Form 3', 'Form 4', 'Form 5', 'Form 6'] as $cOption): ?>
+                            <?php foreach (['Senior 1', 'Senior 2', 'Senior 3', 'Senior 4', 'Senior 5', 'Senior 6', 'Form 1', 'Form 2', 'Form 3', 'Form 4', 'Form 5', 'Form 6'] as $cOption): ?>
                                 <label class="flex items-center gap-2 p-2 border border-gray-200 rounded-lg text-xs hover:bg-gray-50 cursor-pointer">
-                                    <input type="checkbox" name="classes_taught[]" value="<?= $cOption ?>" class="edit-class-taught-cb text-amber-600 rounded focus:ring-amber-500">
+                                    <input type="checkbox" name="classes_taught[]" value="<?= $cOption ?>" class="edit-class-taught-cb teacher-class-cb text-amber-600 rounded focus:ring-amber-500">
                                     <span><?= $cOption ?></span>
                                 </label>
                             <?php endforeach; ?>
@@ -3656,6 +3764,7 @@ if (!empty($_SESSION['admin_flash'])) {
             const validTabs = [
                 'tab-admin-overview',
                 'tab-admin-teachers',
+                'tab-admin-audit',
                 'tab-admin-enrollment',
                 'tab-admin-student-profiles',
                 'tab-admin-fees',
@@ -3983,10 +4092,31 @@ if (!empty($_SESSION['admin_flash'])) {
             document.querySelectorAll('.edit-class-taught-cb').forEach(cb => {
                 cb.checked = taughtArr.includes(cb.value);
             });
+            const subjectArr = Array.isArray(t.subjects_taught) ? t.subjects_taught : [];
+            document.querySelectorAll('#modal-edit-teacher .teacher-subject-cb').forEach(cb => {
+                cb.checked = subjectArr.includes(cb.value);
+            });
 
             openModal('modal-edit-teacher');
             if (window.lucide) lucide.createIcons();
         }
+
+        document.addEventListener('change', event => {
+            const checkbox = event.target;
+            if (!(checkbox instanceof HTMLInputElement) || !checkbox.checked) return;
+
+            const className = checkbox.classList.contains('teacher-subject-cb')
+                ? 'teacher-subject-cb'
+                : (checkbox.classList.contains('teacher-class-cb') ? 'teacher-class-cb' : '');
+            if (!className) return;
+
+            const limit = className === 'teacher-subject-cb' ? 2 : 3;
+            const selectedCount = checkbox.closest('form').querySelectorAll(`.${className}:checked`).length;
+            if (selectedCount > limit) {
+                checkbox.checked = false;
+                window.alert(`A teacher can be assigned a maximum of ${limit} ${className === 'teacher-subject-cb' ? 'subjects' : 'classes'}.`);
+            }
+        });
 
         // ---------- Interactive Timetable Builder & Import Helpers ----------
         let timetableRowIndex = 0;
@@ -4408,6 +4538,7 @@ if (!empty($_SESSION['admin_flash'])) {
             </div>
             <form action="admin_reporting_actions.php" method="post" class="p-6 space-y-4">
                 <input type="hidden" name="action" value="assign_subject_teacher">
+                <p class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-900">Assignment limits apply across all classes and streams: a teacher may have up to 2 distinct subjects and 3 distinct classes.</p>
 
                 <div>
                     <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Select Teacher <span class="text-red-500">*</span></label>

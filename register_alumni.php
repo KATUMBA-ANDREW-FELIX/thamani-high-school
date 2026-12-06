@@ -7,7 +7,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-require_once __DIR__ . '/conn.php';
+require_once __DIR__ . '/auth_admin.php';
+require_admin_login();
 
 $rawInput = file_get_contents('php://input');
 $input = json_decode($rawInput, true);

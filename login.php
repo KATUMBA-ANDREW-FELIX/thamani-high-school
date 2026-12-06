@@ -95,8 +95,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $upd = thamani_db_prepare($conn, "UPDATE admins SET last_login = NOW() WHERE id = ?");
                 if ($upd) {
                     thamani_db_stmt_bind_param($upd, "i", $admin['id']);
-                    thamani_db_stmt_execute($upd);
+                    if (!thamani_db_stmt_execute($upd)) {
+                        error_log('[Admin Login Timestamp] ' . thamani_db_stmt_error($upd));
+                    }
                     thamani_db_stmt_close($upd);
+                } else {
+                    error_log('[Admin Login Timestamp Prepare] ' . thamani_db_error($conn));
                 }
 
                 header('Location: admin_dashboard.php');
@@ -138,8 +142,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $upd = thamani_db_prepare($conn, "UPDATE teachers SET last_login = NOW() WHERE id = ?");
                 if ($upd) {
                     thamani_db_stmt_bind_param($upd, "i", $teacher['id']);
-                    thamani_db_stmt_execute($upd);
+                    if (!thamani_db_stmt_execute($upd)) {
+                        error_log('[Teacher Login Timestamp] ' . thamani_db_stmt_error($upd));
+                    }
                     thamani_db_stmt_close($upd);
+                } else {
+                    error_log('[Teacher Login Timestamp Prepare] ' . thamani_db_error($conn));
                 }
 
                 if (!empty($_SESSION['must_change_password'])) {
@@ -233,8 +241,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $upd = thamani_db_prepare($conn, "UPDATE students SET last_login = NOW() WHERE id = ?");
                 if ($upd) {
                     thamani_db_stmt_bind_param($upd, "i", $student['id']);
-                    thamani_db_stmt_execute($upd);
+                    if (!thamani_db_stmt_execute($upd)) {
+                        error_log('[Student Login Timestamp] ' . thamani_db_stmt_error($upd));
+                    }
                     thamani_db_stmt_close($upd);
+                } else {
+                    error_log('[Student Login Timestamp Prepare] ' . thamani_db_error($conn));
                 }
 
                 if (!empty($_SESSION['student_must_change_password'])) {

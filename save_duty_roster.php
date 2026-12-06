@@ -22,6 +22,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 require_once 'conn.php';
+require_once 'auth_admin.php';
+if ($isAdmin) {
+    thamani_audit_admin_request($conn);
+}
 
 $currentTeacherId = (int)($_SESSION['teacher_id'] ?? 0);
 $currentAdminId   = (int)($_SESSION['admin_id'] ?? 0);

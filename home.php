@@ -181,7 +181,7 @@ if ($isStudent) {
                         <a href="enrollment.php" class="block p-8 rounded-2xl bg-gray-50 text-center shadow-sm hover:shadow-xl transition-all group border border-gray-100 hover:border-brand-green/30">
                             <div class="w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-6 bg-brand-green/10 text-brand-green group-hover:bg-brand-green group-hover:text-white transition-colors"><i data-lucide="users" class="w-8 h-8"></i></div>
                             <h3 class="text-xl font-bold mb-3 text-brand-green">Enrollment Portal</h3>
-                            <p class="text-gray-600 mb-6 text-sm">Searchable student records and registration.</p>
+                            <p class="text-gray-600 mb-6 text-sm">Register your child for the upcoming academic year.</p>
                             <span class="inline-flex items-center font-bold text-brand-maroon text-sm group-hover:translate-x-1 transition-transform">Learn More <i data-lucide="arrow-right" class="ml-2 w-4 h-4"></i></span>
                         </a>
                         <a href="gallery.php" class="block p-8 rounded-2xl bg-gray-50 text-center shadow-sm hover:shadow-xl transition-all group border border-gray-100 hover:border-brand-green/30">

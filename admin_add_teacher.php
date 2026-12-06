@@ -28,9 +28,12 @@ $canSendSms          = !empty($_POST['can_send_sms']) ? 1 : 0;
 $classesTaughtRaw = $_POST['classes_taught'] ?? [];
 $classesList = [];
 if (is_array($classesTaughtRaw)) {
-    $classesList = array_values(array_filter(array_map('trim', $classesTaughtRaw)));
+    $classesList = array_values(array_unique(array_filter(
+        array_map(static function ($value): string { return trim((string)$value); }, array_filter($classesTaughtRaw, 'is_scalar')),
+        static function (string $value): bool { return $value !== ''; }
+    )));
 } else {
-    $classesList = array_values(array_filter(array_map('trim', explode(',', (string)$classesTaughtRaw))));
+    $classesList = array_values(array_unique(array_filter(array_map('trim', explode(',', (string)$classesTaughtRaw)))));
 }
 $classesTaught = implode(', ', $classesList);
 
@@ -38,11 +41,14 @@ $classesTaught = implode(', ', $classesList);
 $subjectsTaughtRaw = $_POST['subjects_taught'] ?? [];
 $subjectsList = [];
 if (is_array($subjectsTaughtRaw)) {
-    $subjectsList = array_values(array_filter(array_map('trim', $subjectsTaughtRaw)));
+    $subjectsList = array_values(array_unique(array_filter(
+        array_map(static function ($value): string { return trim((string)$value); }, array_filter($subjectsTaughtRaw, 'is_scalar')),
+        static function (string $value): bool { return $value !== ''; }
+    )));
 } else {
-    $subjectsList = array_values(array_filter(array_map('trim', explode(',', (string)$subjectsTaughtRaw))));
+    $subjectsList = array_values(array_unique(array_filter(array_map('trim', explode(',', (string)$subjectsTaughtRaw)))));
 }
-if ($department !== '' && !in_array($department, $subjectsList, true)) {
+if ($department !== '' && empty($subjectsList)) {
     $subjectsList[] = $department;
 }
 
@@ -50,9 +56,12 @@ if ($department !== '' && !in_array($department, $subjectsList, true)) {
 $streamsTaughtRaw = $_POST['streams_taught'] ?? ['Stream A', 'Stream B'];
 $streamsList = [];
 if (is_array($streamsTaughtRaw)) {
-    $streamsList = array_values(array_filter(array_map('trim', $streamsTaughtRaw)));
+    $streamsList = array_values(array_unique(array_filter(
+        array_map(static function ($value): string { return trim((string)$value); }, array_filter($streamsTaughtRaw, 'is_scalar')),
+        static function (string $value): bool { return $value !== ''; }
+    )));
 } else {
-    $streamsList = array_values(array_filter(array_map('trim', explode(',', (string)$streamsTaughtRaw))));
+    $streamsList = array_values(array_unique(array_filter(array_map('trim', explode(',', (string)$streamsTaughtRaw)))));
 }
 if (empty($streamsList) || in_array('All Streams', $streamsList, true)) {
     $streamsList = ['Stream A', 'Stream B'];
@@ -68,6 +77,12 @@ if ($staffId === '') {
 }
 if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
     $errors[] = 'Valid email address is required.';
+}
+if (count($subjectsList) > 2) {
+    $errors[] = 'A teacher can be assigned a maximum of 2 subjects.';
+}
+if (count($classesList) > 3) {
+    $errors[] = 'A teacher can be assigned a maximum of 3 classes.';
 }
 
 if (empty($errors)) {

@@ -54,6 +54,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         echo json_encode(['success' => false, 'error' => 'Your session expired. Reload the SMS page and try again.']);
         exit;
     }
+    if ($isAdmin) {
+        thamani_audit_admin_request($db);
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
