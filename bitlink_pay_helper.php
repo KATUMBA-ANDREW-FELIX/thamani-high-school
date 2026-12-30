@@ -145,7 +145,7 @@ if (!function_exists('bitlink_pay_is_mock')) {
             || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
             || ((int)($_SERVER['SERVER_PORT'] ?? 80) === 443);
         $scheme = $https ? 'https' : 'http';
-        $host   = trim((string)($_SERVER['HTTP_HOST'] ?? bitlink_pay_env('DOMAIN', 'thamaniacademy.work.gd')));
+        $host   = trim((string)($_SERVER['HTTP_HOST'] ?? bitlink_pay_env('DOMAIN', 'thamanischool-dont.work.gd')));
         $dir    = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
         $base   = "{$scheme}://{$host}{$dir}";
 

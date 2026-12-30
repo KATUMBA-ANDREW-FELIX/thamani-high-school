@@ -650,7 +650,7 @@ if ($action === 'send_portal_credentials') {
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
         || ((int)($_SERVER['SERVER_PORT'] ?? 80) === 443);
     $scheme = $https ? 'https' : 'http';
-    $host   = trim((string)($_SERVER['HTTP_HOST'] ?? 'thamaniacademy.work.gd'));
+    $host   = trim((string)($_SERVER['HTTP_HOST'] ?? 'thamanischool-dont.work.gd'));
     $baseDir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
     $portalUrl = "{$scheme}://{$host}{$baseDir}/login.php";
 
