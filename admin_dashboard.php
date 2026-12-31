@@ -31,6 +31,7 @@ function calendar_event_badge_class(string $category): string {
 require_once 'conn.php';
 require_once 'public_fee_structure.php';
 require_once 'bank_api_helper.php';
+require_once 'sms_helper.php';
 $adminPublicFees = thamani_public_fee_structure_load($conn);
 
 // ---------- Stat counters ----------
@@ -206,6 +207,32 @@ if ($rdr) while ($r = thamani_db_fetch_assoc($rdr)) $allDutyRosters[] = $r;
 $allReportingWindows = [];
 $rwRes = thamani_db_query($conn, "SELECT id, title, academic_year, term, assessment_type, is_open, is_published, show_positions, show_points, created_at FROM reporting_windows ORDER BY id DESC");
 if ($rwRes) while ($r = thamani_db_fetch_assoc($rwRes)) $allReportingWindows[] = $r;
+
+$reportSmsRecipientCounts = [];
+foreach ($allReportingWindows as $reportWindow) {
+    $reportSmsRecipientCounts[(int)$reportWindow['id']] = 0;
+    $recipientStmt = thamani_db_prepare($conn,
+        "SELECT DISTINCT s.guardian_phone
+           FROM student_marks sm
+           JOIN students s ON s.id = sm.student_id
+          WHERE sm.window_id = ?
+            AND s.guardian_phone IS NOT NULL
+            AND TRIM(s.guardian_phone) <> ''");
+    if ($recipientStmt) {
+        thamani_db_stmt_bind_param($recipientStmt, 'i', $reportWindow['id']);
+        thamani_db_stmt_execute($recipientStmt);
+        $recipientRes = thamani_db_stmt_get_result($recipientStmt);
+        $recipientPhones = [];
+        if ($recipientRes) {
+            while ($recipient = thamani_db_fetch_assoc($recipientRes)) {
+                $phone = normalize_ug_phone((string)$recipient['guardian_phone']);
+                if (is_valid_ug_phone($phone)) $recipientPhones[$phone] = true;
+            }
+        }
+        thamani_db_stmt_close($recipientStmt);
+        $reportSmsRecipientCounts[(int)$reportWindow['id']] = count($recipientPhones);
+    }
+}
 
 $allSubjectAssignments = [];
 $saRes = thamani_db_query($conn, "SELECT tsa.id, tsa.teacher_id, tsa.subject, tsa.class_level, tsa.stream, t.full_name as teacher_name, t.staff_id FROM teacher_subject_assignments tsa LEFT JOIN teachers t ON tsa.teacher_id = t.id ORDER BY tsa.class_level ASC, tsa.stream ASC, tsa.subject ASC");
@@ -2630,10 +2657,16 @@ if (!empty($_SESSION['admin_flash'])) {
                                                     </form>
 
                                                     <!-- Toggle Publish -->
-                                                    <form action="admin_reporting_actions.php" method="post" class="inline">
+                                                    <form action="admin_reporting_actions.php" method="post" class="inline" onsubmit="return confirmReportSmsPublish(this, <?= (int)$reportSmsRecipientCounts[(int)$rw['id']] ?>);">
                                                         <input type="hidden" name="action" value="toggle_window_published">
                                                         <input type="hidden" name="window_id" value="<?= (int)$rw['id'] ?>">
                                                         <input type="hidden" name="status" value="<?= !empty($rw['is_published']) ? 0 : 1 ?>">
+                                                        <?php if (empty($rw['is_published'])): ?>
+                                                            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                                                <input type="checkbox" name="send_sms" value="1" checked>
+                                                                SMS parents
+                                                            </label>
+                                                        <?php endif; ?>
                                                         <button type="submit" class="px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm border <?= !empty($rw['is_published']) ? 'bg-gray-100 text-gray-700 border-gray-300' : 'bg-blue-600 text-white border-blue-600 hover:bg-blue-700' ?>">
                                                             <?= !empty($rw['is_published']) ? 'Unpublish' : '📢 Publish' ?>
                                                         </button>
@@ -5607,5 +5640,13 @@ if (!empty($_SESSION['admin_flash'])) {
         // ════════════════════════════════════════════════════════════════════════
     </script>
     <script src="js/session-timeout.js" data-logout-url="admin_logout.php" defer></script>
+<script>
+function confirmReportSmsPublish(form, recipientCount) {
+    const statusInput = form.querySelector('[name="status"]');
+    const sendSms = form.querySelector('[name="send_sms"]');
+    if (!statusInput || statusInput.value !== '1' || !sendSms || !sendSms.checked) return true;
+    return confirm('Publish this report and send SMS to ' + recipientCount.toLocaleString() + ' parent/guardian recipient(s)?');
+}
+</script>
 </body>
 </html>

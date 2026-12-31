@@ -234,7 +234,7 @@ CREATE TABLE IF NOT EXISTS sms_topup_orders (
     id SERIAL PRIMARY KEY,
     order_number VARCHAR(40) UNIQUE NOT NULL,
     sms_units INT NOT NULL,
-    unit_price_ugx INT NOT NULL DEFAULT 50,
+    unit_price_ugx INT NOT NULL DEFAULT 35,
     subtotal_ugx INT NOT NULL,
     collection_fee_ugx INT NOT NULL DEFAULT 0,
     clearing_fee_ugx INT NOT NULL DEFAULT 0,

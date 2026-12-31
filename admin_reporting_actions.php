@@ -9,6 +9,7 @@
 require_once 'auth_admin.php';
 require_admin_login();
 require_once 'conn.php';
+require_once 'sms_helper.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: admin_dashboard.php?tab=tab-admin-reporting#tab-admin-reporting');
@@ -59,12 +60,95 @@ switch ($action) {
     case 'toggle_window_published':
         $id     = (int)($_POST['window_id'] ?? 0);
         $status = (int)($_POST['status'] ?? 0);
+        $sendSms = isset($_POST['send_sms']) && (int)$_POST['send_sms'] === 1;
         $stmt   = thamani_db_prepare($conn, "UPDATE reporting_windows SET is_published = ? WHERE id = ?");
         if ($stmt) {
             thamani_db_stmt_bind_param($stmt, "ii", $status, $id);
             thamani_db_stmt_execute($stmt);
             thamani_db_stmt_close($stmt);
             $msg = $status === 1 ? "Results published to Student & Parent portals." : "Results unpublished from student view.";
+
+            if ($status === 1 && $sendSms) {
+                $title = '';
+                $titleStmt = thamani_db_prepare($conn, "SELECT title FROM reporting_windows WHERE id = ? LIMIT 1");
+                if ($titleStmt) {
+                    thamani_db_stmt_bind_param($titleStmt, 'i', $id);
+                    thamani_db_stmt_execute($titleStmt);
+                    $titleResult = thamani_db_stmt_get_result($titleStmt);
+                    if ($titleResult && $titleRow = thamani_db_fetch_assoc($titleResult)) {
+                        $title = (string)$titleRow['title'];
+                    }
+                    thamani_db_stmt_close($titleStmt);
+                }
+
+                $recipientStmt = thamani_db_prepare($conn,
+                    "SELECT DISTINCT s.full_name, s.guardian_name, s.guardian_phone
+                       FROM student_marks sm
+                       JOIN students s ON s.id = sm.student_id
+                      WHERE sm.window_id = ?
+                        AND s.guardian_phone IS NOT NULL
+                        AND TRIM(s.guardian_phone) <> ''");
+                $phones = [];
+                $phoneNames = [];
+                if ($recipientStmt) {
+                    thamani_db_stmt_bind_param($recipientStmt, 'i', $id);
+                    thamani_db_stmt_execute($recipientStmt);
+                    $recipientResult = thamani_db_stmt_get_result($recipientStmt);
+                    if ($recipientResult) {
+                        while ($recipient = thamani_db_fetch_assoc($recipientResult)) {
+                            $phone = normalize_ug_phone((string)$recipient['guardian_phone']);
+                            if (!is_valid_ug_phone($phone) || isset($phoneNames[$phone])) continue;
+                            $phones[] = $phone;
+                            $phoneNames[$phone] = (string)($recipient['guardian_name'] ?: $recipient['full_name']);
+                        }
+                    }
+                    thamani_db_stmt_close($recipientStmt);
+                }
+
+                $smsMessage = "Thamani High School: {$title} results have been published. Please log in to the Parent/Student portal to view the report card.";
+                $creds = get_egosms_credentials($conn);
+                $sentCount = 0;
+                $smsError = '';
+
+                if (empty($phones)) {
+                    $smsError = 'No valid guardian phone numbers were found for students in this report window.';
+                } elseif (empty($creds['username']) || empty($creds['password'])) {
+                    $smsError = 'SMS credentials are not configured.';
+                } elseif (bitlink_pay_get_wallet_balance($conn) < count($phones)) {
+                    $smsError = 'SMS credits are insufficient for the selected parent recipients.';
+                } else {
+                    $lastRaw = '';
+                    $lastStatus = 'SUCCESS';
+                    foreach (array_chunk($phones, 1000) as $phoneChunk) {
+                        $smsResult = egosms_send($phoneChunk, $smsMessage, $creds['username'], $creds['password']);
+                        $sentCount += (int)$smsResult['sent_count'];
+                        $lastRaw = (string)$smsResult['raw'];
+                        if (!$smsResult['success']) {
+                            $lastStatus = $sentCount > 0 ? 'PARTIAL' : 'FAILED';
+                            $smsError = (string)($smsResult['error'] ?? '');
+                        }
+                    }
+                    log_sms_batch(
+                        $conn,
+                        (int)($_SESSION['admin_id'] ?? 0),
+                        'admin',
+                        $sentCount,
+                        'Report Publication',
+                        $smsMessage,
+                        $sentCount === count($phones) ? 'SUCCESS' : $lastStatus,
+                        $lastRaw
+                    );
+                    if ($sentCount > 0) {
+                        bitlink_pay_adjust_wallet_balance($conn, -$sentCount);
+                    }
+                }
+
+                if ($sentCount > 0) {
+                    $msg .= " SMS sent to {$sentCount} parent/guardian recipient(s).";
+                } elseif ($smsError !== '') {
+                    $msg .= " SMS was not sent: {$smsError}";
+                }
+            }
             $_SESSION['admin_flash'] = ['type' => 'success', 'message' => $msg];
         }
         break;
