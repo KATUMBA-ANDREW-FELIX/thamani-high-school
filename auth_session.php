@@ -122,7 +122,7 @@ function thamani_clear_authenticated_identity(): void
 {
     unset(
         $_SESSION['admin_id'], $_SESSION['admin_code'], $_SESSION['admin_name'], $_SESSION['admin_email'],
-        $_SESSION['must_change_password'], $_SESSION['admin_logged_in_at'],
+        $_SESSION['admin_role'], $_SESSION['must_change_password'], $_SESSION['admin_logged_in_at'],
         $_SESSION['teacher_id'], $_SESSION['teacher_staff_id'], $_SESSION['teacher_name'], $_SESSION['teacher_email'],
         $_SESSION['teacher_department'], $_SESSION['teacher_is_class_teacher'], $_SESSION['teacher_class_teacher_of'],
         $_SESSION['teacher_classes_taught'], $_SESSION['teacher_can_view_enrollments'], $_SESSION['teacher_logged_in_at'],

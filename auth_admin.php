@@ -114,6 +114,20 @@ function require_admin_login(): void {
         header('Location: login.php');
         exit;
     }
+    if (($_SESSION['admin_role'] ?? 'admin') === 'bursar') {
+        header('Location: fees_status.php');
+        exit;
+    }
+    thamani_audit_admin_request($GLOBALS['conn']);
+}
+
+function require_fees_access(): void {
+    thamani_validate_authenticated_session($GLOBALS['conn']);
+    $role = strtolower((string)($_SESSION['admin_role'] ?? 'admin'));
+    if (empty($_SESSION['admin_id']) || !in_array($role, ['admin', 'bursar'], true)) {
+        header('Location: login.php');
+        exit;
+    }
     thamani_audit_admin_request($GLOBALS['conn']);
 }
 
@@ -130,5 +144,6 @@ function current_admin(): array {
         'admin_id' => (string)($_SESSION['admin_code'] ?? $_SESSION['admin_admin_id'] ?? 'ADM-2026-001'),
         'name'     => (string)($_SESSION['admin_name'] ?? 'System Administrator'),
         'email'    => (string)($_SESSION['admin_email'] ?? 'admin@thamani.ac.ug'),
+        'role'     => (string)($_SESSION['admin_role'] ?? 'admin'),
     ];
 }

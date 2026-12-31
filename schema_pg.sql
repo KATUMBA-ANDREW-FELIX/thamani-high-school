@@ -457,6 +457,84 @@ CREATE TABLE IF NOT EXISTS bank_transactions (
 
 -- Add pay_code column to students (used by ensure_student_pay_codes())
 ALTER TABLE students ADD COLUMN IF NOT EXISTS pay_code VARCHAR(100);
+-- Add role column to admins (supports 'admin' and 'bursar')
+ALTER TABLE admins ADD COLUMN IF NOT EXISTS role VARCHAR(30) DEFAULT 'admin';
+
+-- Term-based class fees
+CREATE TABLE IF NOT EXISTS class_term_fees (
+    id SERIAL PRIMARY KEY,
+    class_level VARCHAR(50) NOT NULL,
+    term VARCHAR(30) NOT NULL,
+    amount NUMERIC(14,2) NOT NULL DEFAULT 0,
+    updated_by VARCHAR(255),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (class_level, term)
+);
+
+-- Per-student arrears, discounts, and bursaries
+CREATE TABLE IF NOT EXISTS student_fee_adjustments (
+    id SERIAL PRIMARY KEY,
+    student_id INT NOT NULL,
+    term VARCHAR(30) NOT NULL,
+    adjustment_type VARCHAR(20) NOT NULL CHECK (adjustment_type IN ('ARREARS', 'DISCOUNT', 'BURSARY', 'EXTRA_CHARGE')),
+    amount NUMERIC(14,2) NOT NULL,
+    note TEXT,
+    created_by_admin_id INT,
+    created_by_name VARCHAR(255),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Unified fee payments (SchoolPay, FlexiPay CSV, Centenary CSV)
+CREATE TABLE IF NOT EXISTS fee_payments (
+    id SERIAL PRIMARY KEY,
+    provider VARCHAR(20) NOT NULL DEFAULT 'schoolpay',
+    receipt_no VARCHAR(64) NOT NULL,
+    payment_code VARCHAR(100) NOT NULL,
+    student_id INT,
+    amount NUMERIC(14,2) NOT NULL,
+    fee_type VARCHAR(20) NOT NULL DEFAULT 'SCHOOL_FEES' CHECK (fee_type IN ('SCHOOL_FEES', 'OTHER_FEES')),
+    status VARCHAR(30) NOT NULL,
+    bank VARCHAR(50),
+    channel VARCHAR(80),
+    schoolpay_ref VARCHAR(64),
+    paid_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    raw_json TEXT NOT NULL,
+    resolution_status VARCHAR(20) NOT NULL DEFAULT 'MATCHED' CHECK (resolution_status IN ('MATCHED', 'UNMATCHED', 'IGNORED')),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (provider, receipt_no)
+);
+
+-- Audit log for unmatched payment resolution & fee changes
+CREATE TABLE IF NOT EXISTS payment_resolution_log (
+    id SERIAL PRIMARY KEY,
+    payment_id INT NOT NULL,
+    action VARCHAR(40) NOT NULL,
+    old_student_id INT,
+    new_student_id INT,
+    old_payment_code VARCHAR(100),
+    new_payment_code VARCHAR(100),
+    note TEXT,
+    admin_id INT,
+    admin_name VARCHAR(255),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Sync watermark & error tracking
+CREATE TABLE IF NOT EXISTS fee_sync_state (
+    id SMALLINT PRIMARY KEY,
+    synced_to DATE NOT NULL,
+    last_sync_at TIMESTAMP WITH TIME ZONE,
+    last_success_at TIMESTAMP WITH TIME ZONE,
+    last_error TEXT,
+    last_status VARCHAR(20) DEFAULT 'NEVER'
+);
+INSERT INTO fee_sync_state (id, synced_to, last_status) VALUES (1, '2026-01-01', 'NEVER') ON CONFLICT (id) DO NOTHING;
+
+CREATE INDEX IF NOT EXISTS idx_fee_payments_student ON fee_payments(student_id);
+CREATE INDEX IF NOT EXISTS idx_fee_payments_code ON fee_payments(payment_code);
+CREATE INDEX IF NOT EXISTS idx_fee_payments_resolution ON fee_payments(resolution_status);
+CREATE INDEX IF NOT EXISTS idx_student_adj_student_term ON student_fee_adjustments(student_id, term);
 CREATE INDEX IF NOT EXISTS idx_marks_student_window ON student_marks(student_id, window_id);
 CREATE INDEX IF NOT EXISTS idx_windows_published ON reporting_windows(is_published);
 CREATE INDEX IF NOT EXISTS idx_windows_open ON reporting_windows(is_open);
