@@ -615,3 +615,370 @@ function fees_resolve_unmatched_payment($connection, int $paymentId, ?int $stude
 
     return ['ok' => true];
 }
+
+function fees_is_https_request(): bool
+{
+    if (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off') {
+        return true;
+    }
+    if (strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https') {
+        return true;
+    }
+    if ((int)($_SERVER['SERVER_PORT'] ?? 0) === 443) {
+        return true;
+    }
+    return false;
+}
+
+/**
+ * Process a SchoolPay webhook request.
+ * Verifies HTTPS, SHA-256 signature (API_PASSWORD + schoolpayReceiptNumber),
+ * and fetches authoritative records from SchoolPay API for that date.
+ */
+function fees_handle_webhook($connection, string $rawBody, bool $isHttps, ?callable $httpFetcher = null): array
+{
+    fees_ensure_schema($connection);
+
+    if (!$isHttps && fees_get_secret('FEES_ALLOW_INSECURE_WEBHOOK') !== '1') {
+        return ['http_code' => 403, 'body' => ['status' => 'ERROR', 'message' => 'HTTPS is required for webhook.']];
+    }
+
+    $in = json_decode($rawBody, true);
+    if (!is_array($in)) {
+        return ['http_code' => 400, 'body' => ['status' => 'ERROR', 'message' => 'Invalid JSON payload.']];
+    }
+
+    $receipt = trim((string)($in['payment']['schoolpayReceiptNumber'] ?? ''));
+    $sig = strtolower(trim((string)($in['signature'] ?? '')));
+    $apiPass = fees_get_secret('SCHOOLPAY_API_PASSWORD');
+
+    if ($apiPass === '' || $receipt === '' || !hash_equals(hash('sha256', $apiPass . $receipt), $sig)) {
+        return ['http_code' => 401, 'body' => ['status' => 'ERROR', 'message' => 'Invalid webhook signature.']];
+    }
+
+    $date = substr((string)($in['payment']['paymentDateAndTime'] ?? ''), 0, 10);
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+        return ['http_code' => 400, 'body' => ['status' => 'ERROR', 'message' => 'Invalid paymentDateAndTime.']];
+    }
+
+    $pdo = fees_pdo($connection);
+    try {
+        $counts = fees_sync_range($connection, $date, $date, $httpFetcher);
+        $pdo->prepare(
+            "UPDATE fee_sync_state SET last_sync_at = CURRENT_TIMESTAMP, last_success_at = CURRENT_TIMESTAMP, last_error = NULL, last_status = 'OK' WHERE id = 1"
+        )->execute();
+        return ['http_code' => 200, 'body' => ['status' => 'OK', 'date' => $date, 'counts' => $counts]];
+    } catch (Throwable $e) {
+        $errStmt = $pdo->prepare(
+            "UPDATE fee_sync_state SET last_sync_at = CURRENT_TIMESTAMP, last_error = ?, last_status = 'ERROR' WHERE id = 1"
+        );
+        $errStmt->execute([substr($e->getMessage(), 0, 1000)]);
+        return ['http_code' => 502, 'body' => ['status' => 'ERROR', 'message' => 'Failed to verify transaction with SchoolPay API.']];
+    }
+}
+
+/**
+ * Scheduled overlap sync from fee_sync_state.synced_to - 3 days up to today,
+ * chunked into <= 30-day windows (SchoolRangeTransactions limit is 31 days).
+ */
+function fees_run_scheduled_sync($connection, ?callable $httpFetcher = null, ?DateTimeInterface $todayOverride = null): array
+{
+    fees_ensure_schema($connection);
+    $pdo = fees_pdo($connection);
+
+    $last = $pdo->query("SELECT synced_to FROM fee_sync_state WHERE id = 1")->fetchColumn();
+    $lastDate = $last ? (string)$last : '2026-01-01';
+
+    $from = (new DateTimeImmutable($lastDate))->modify('-3 days');
+    $today = $todayOverride ? DateTimeImmutable::createFromInterface($todayOverride) : new DateTimeImmutable('today');
+
+    $totals = ['chunks' => 0, 'inserted' => 0, 'updated' => 0, 'unmatched' => 0, 'synced_to' => $lastDate];
+
+    try {
+        while ($from <= $today) {
+            $chunkEnd = $from->modify('+30 days');
+            $to = $chunkEnd < $today ? $chunkEnd : $today;
+
+            $counts = fees_sync_range($connection, $from->format('Y-m-d'), $to->format('Y-m-d'), $httpFetcher);
+            $totals['chunks']++;
+            $totals['inserted'] += $counts['inserted'];
+            $totals['updated'] += $counts['updated'];
+            $totals['unmatched'] += $counts['unmatched'];
+            $totals['synced_to'] = $to->format('Y-m-d');
+
+            $upd = $pdo->prepare(
+                "UPDATE fee_sync_state
+                 SET synced_to = ?, last_sync_at = CURRENT_TIMESTAMP, last_success_at = CURRENT_TIMESTAMP, last_error = NULL, last_status = 'OK'
+                 WHERE id = 1"
+            );
+            $upd->execute([$totals['synced_to']]);
+
+            $from = $to->modify('+1 day');
+        }
+        return $totals;
+    } catch (Throwable $e) {
+        $errStmt = $pdo->prepare(
+            "UPDATE fee_sync_state SET last_sync_at = CURRENT_TIMESTAMP, last_error = ?, last_status = 'ERROR' WHERE id = 1"
+        );
+        $errStmt->execute([substr($e->getMessage(), 0, 1000)]);
+        throw $e;
+    }
+}
+
+/**
+ * Parse a CSV file safely into headers + rows.
+ * Rejects empty files, binary content, or files with no data rows.
+ */
+function fees_parse_csv_file(string $filePath): array
+{
+    if (!is_file($filePath) || !is_readable($filePath)) {
+        return ['ok' => false, 'error' => 'CSV file could not be read.'];
+    }
+    $size = filesize($filePath);
+    if ($size === false || $size === 0) {
+        return ['ok' => false, 'error' => 'CSV file is empty.'];
+    }
+    if ($size > 10 * 1024 * 1024) {
+        return ['ok' => false, 'error' => 'CSV file exceeds 10 MB limit.'];
+    }
+
+    $sample = file_get_contents($filePath, false, null, 0, 4096);
+    if ($sample === false || str_contains($sample, "\0")) {
+        return ['ok' => false, 'error' => 'Invalid CSV file (binary content detected).'];
+    }
+
+    // Strip UTF-8 BOM if present
+    $firstLine = preg_replace('/^\xEF\xBB\xBF/', '', strtok($sample, "\r\n") ?: '');
+    $commaCount = substr_count($firstLine, ',');
+    $semiCount = substr_count($firstLine, ';');
+    $delimiter = ($semiCount > $commaCount) ? ';' : ',';
+
+    $fh = fopen($filePath, 'rb');
+    if (!$fh) {
+        return ['ok' => false, 'error' => 'Unable to open CSV file.'];
+    }
+
+    $headers = fgetcsv($fh, 0, $delimiter, '"', '\\');
+    if (!is_array($headers) || count($headers) < 2) {
+        fclose($fh);
+        return ['ok' => false, 'error' => 'CSV header row is missing or has fewer than 2 columns.'];
+    }
+
+    $headers[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string)$headers[0]);
+    $headers = array_map(fn($h) => trim((string)$h), $headers);
+
+    $rows = [];
+    $lineNo = 1;
+    while (($row = fgetcsv($fh, 0, $delimiter, '"', '\\')) !== false) {
+        $lineNo++;
+        // Skip completely blank lines
+        if (count($row) === 1 && trim((string)$row[0]) === '') {
+            continue;
+        }
+        $rows[] = ['line' => $lineNo, 'cells' => $row];
+    }
+    fclose($fh);
+
+    if (empty($rows)) {
+        return ['ok' => false, 'error' => 'CSV contains headers only and no data rows.'];
+    }
+
+    return ['ok' => true, 'headers' => $headers, 'rows' => $rows];
+}
+
+/**
+ * Suggest column indices from CSV header names without hardcoding a single bank format.
+ */
+function fees_guess_csv_mapping(array $headers): array
+{
+    $map = [
+        'receipt_no' => -1,
+        'payment_code' => -1,
+        'amount' => -1,
+        'paid_at' => -1,
+        'channel' => -1,
+        'schoolpay_ref' => -1,
+    ];
+
+    foreach ($headers as $idx => $h) {
+        $norm = preg_replace('/[^a-z0-9]+/', '_', strtolower(trim((string)$h)));
+        if ($map['receipt_no'] === -1 && preg_match('/(receipt|txn|trans|transaction_id|reference|ref_no|bank_ref)/', $norm)) {
+            $map['receipt_no'] = $idx;
+        } elseif ($map['schoolpay_ref'] === -1 && preg_match('/(schoolpay|sp_ref)/', $norm)) {
+            $map['schoolpay_ref'] = $idx;
+        } elseif ($map['payment_code'] === -1 && preg_match('/(payment_code|pay_code|student_code|lin|student_ref|account|narration)/', $norm)) {
+            $map['payment_code'] = $idx;
+        } elseif ($map['amount'] === -1 && preg_match('/(amount|credit|paid|deposit|value)/', $norm)) {
+            $map['amount'] = $idx;
+        } elseif ($map['paid_at'] === -1 && preg_match('/(date|paid_at|time|timestamp|value_date)/', $norm)) {
+            $map['paid_at'] = $idx;
+        } elseif ($map['channel'] === -1 && preg_match('/(channel|narration|description|details|remarks)/', $norm)) {
+            $map['channel'] = $idx;
+        }
+    }
+    return $map;
+}
+
+/**
+ * Preview a FlexiPay or Centenary CSV before saving.
+ * Checks required mappings, amount/date validity, SchoolPay dedupe, and student matching.
+ */
+function fees_preview_csv($connection, array $parsedCsv, string $provider, array $mapping): array
+{
+    fees_ensure_schema($connection);
+    $pdo = fees_pdo($connection);
+    $provider = strtolower(trim($provider));
+    if (!in_array($provider, ['flexipay', 'centenary'], true)) {
+        return ['ok' => false, 'error' => 'Unsupported CSV provider. Choose flexipay or centenary.'];
+    }
+
+    $reqCols = ['receipt_no', 'amount', 'paid_at'];
+    foreach ($reqCols as $req) {
+        if (!isset($mapping[$req]) || (int)$mapping[$req] < 0) {
+            return ['ok' => false, 'error' => "Column mapping is required for '{$req}'."];
+        }
+    }
+
+    $headerCount = count($parsedCsv['headers'] ?? []);
+    $seenReceipts = [];
+    $previewRows = [];
+    $summary = [
+        'total' => 0,
+        'matched' => 0,
+        'unmatched' => 0,
+        'skip_schoolpay' => 0,
+        'duplicate_existing' => 0,
+        'duplicate_in_csv' => 0,
+        'invalid' => 0,
+    ];
+
+    $existStmt = $pdo->prepare("SELECT id FROM fee_payments WHERE provider = ? AND receipt_no = ? LIMIT 1");
+
+    foreach ($parsedCsv['rows'] as $entry) {
+        $summary['total']++;
+        $line = (int)$entry['line'];
+        $cells = $entry['cells'];
+
+        if (count($cells) < $headerCount) {
+            $summary['invalid']++;
+            $previewRows[] = ['line' => $line, 'action' => 'INVALID', 'reason' => 'Row has fewer columns than header.', 'raw' => $cells];
+            continue;
+        }
+
+        $getCell = fn(string $key): string => (isset($mapping[$key]) && (int)$mapping[$key] >= 0 && isset($cells[(int)$mapping[$key]]))
+            ? trim((string)$cells[(int)$mapping[$key]])
+            : '';
+
+        $receiptNo = $getCell('receipt_no');
+        $paymentCode = $getCell('payment_code');
+        $rawAmount = str_replace([',', ' ', 'UGX', 'ugx'], '', $getCell('amount'));
+        $rawDate = $getCell('paid_at');
+        $channel = $getCell('channel');
+        $schoolpayRef = $getCell('schoolpay_ref');
+
+        if ($receiptNo === '') {
+            $summary['invalid']++;
+            $previewRows[] = ['line' => $line, 'action' => 'INVALID', 'reason' => 'Missing transaction/receipt ID.', 'raw' => $cells];
+            continue;
+        }
+        if (!is_numeric($rawAmount) || (float)$rawAmount <= 0) {
+            $summary['invalid']++;
+            $previewRows[] = ['line' => $line, 'action' => 'INVALID', 'reason' => 'Amount must be a positive number.', 'receipt_no' => $receiptNo, 'raw' => $cells];
+            continue;
+        }
+        $ts = strtotime($rawDate);
+        if ($rawDate === '' || $ts === false) {
+            $summary['invalid']++;
+            $previewRows[] = ['line' => $line, 'action' => 'INVALID', 'reason' => 'Invalid payment date.', 'receipt_no' => $receiptNo, 'raw' => $cells];
+            continue;
+        }
+        $paidAt = date('Y-m-d H:i:s', $ts);
+        $amount = (float)$rawAmount;
+
+        if (isset($seenReceipts[$receiptNo])) {
+            $summary['duplicate_in_csv']++;
+            $previewRows[] = ['line' => $line, 'action' => 'DUPLICATE_IN_CSV', 'reason' => 'Repeated transaction ID in CSV.', 'receipt_no' => $receiptNo, 'amount' => $amount, 'paid_at' => $paidAt];
+            continue;
+        }
+        $seenReceipts[$receiptNo] = true;
+
+        if (fees_is_schoolpay_duplicate($pdo, $provider, $receiptNo, $schoolpayRef)) {
+            $summary['skip_schoolpay']++;
+            $previewRows[] = ['line' => $line, 'action' => 'SKIP_SCHOOLPAY', 'reason' => 'Already recorded via SchoolPay.', 'receipt_no' => $receiptNo, 'payment_code' => $paymentCode, 'amount' => $amount, 'paid_at' => $paidAt];
+            continue;
+        }
+
+        $existStmt->execute([$provider, $receiptNo]);
+        if ($existStmt->fetchColumn()) {
+            $summary['duplicate_existing']++;
+            $previewRows[] = ['line' => $line, 'action' => 'DUPLICATE_EXISTING', 'reason' => 'Already imported for this provider.', 'receipt_no' => $receiptNo, 'payment_code' => $paymentCode, 'amount' => $amount, 'paid_at' => $paidAt];
+            continue;
+        }
+
+        $student = fees_find_student($connection, $paymentCode);
+        if ($student) {
+            $summary['matched']++;
+            $action = 'MATCHED';
+            $reason = $student['full_name'] . ' (' . $student['class_level'] . ')';
+        } else {
+            $summary['unmatched']++;
+            $action = 'UNMATCHED';
+            $reason = 'No matching student; will be queued for admin resolution.';
+        }
+
+        $previewRows[] = [
+            'line' => $line,
+            'action' => $action,
+            'reason' => $reason,
+            'receipt_no' => $receiptNo,
+            'payment_code' => $paymentCode !== '' ? $paymentCode : 'UNSPECIFIED',
+            'amount' => $amount,
+            'paid_at' => $paidAt,
+            'channel' => $channel,
+            'schoolpay_ref' => $schoolpayRef,
+            'bank' => $provider === 'centenary' ? 'CENTENARY' : 'FLEXIPAY',
+        ];
+    }
+
+    return ['ok' => true, 'provider' => $provider, 'summary' => $summary, 'rows' => $previewRows];
+}
+
+/**
+ * Commit validated preview rows into fee_payments via fees_save_payment().
+ */
+function fees_commit_csv_rows($connection, string $provider, array $previewRows): array
+{
+    $saved = 0;
+    $unmatched = 0;
+    $skipped = 0;
+
+    foreach ($previewRows as $r) {
+        if (!in_array($r['action'] ?? '', ['MATCHED', 'UNMATCHED'], true)) {
+            $skipped++;
+            continue;
+        }
+        $res = fees_save_payment($connection, [
+            'receipt_no' => $r['receipt_no'],
+            'payment_code' => $r['payment_code'],
+            'amount' => $r['amount'],
+            'status' => 'Completed',
+            'bank' => $r['bank'] ?? strtoupper($provider),
+            'channel' => $r['channel'] ?? strtoupper($provider) . '_CSV',
+            'schoolpay_ref' => $r['schoolpay_ref'] ?? '',
+            'paid_at' => $r['paid_at'],
+        ], 'SCHOOL_FEES', $provider);
+
+        if (!empty($res['ok']) && ($res['action'] ?? '') === 'inserted') {
+            $saved++;
+            if (($res['resolution_status'] ?? '') === 'UNMATCHED') {
+                $unmatched++;
+            }
+        } else {
+            $skipped++;
+        }
+    }
+
+    return ['saved' => $saved, 'unmatched' => $unmatched, 'skipped' => $skipped];
+}
+
+
