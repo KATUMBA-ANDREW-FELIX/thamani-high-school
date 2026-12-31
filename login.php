@@ -13,6 +13,7 @@
 session_start();
 require_once __DIR__ . '/conn.php';
 require_once __DIR__ . '/auth_session.php';
+require_once __DIR__ . '/auth_admin.php';
 $conn = $GLOBALS['conn'];
 
 if (thamani_session_account()) {
