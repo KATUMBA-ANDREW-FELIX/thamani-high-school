@@ -108,13 +108,77 @@ function thamani_audit_admin_request($connection): void {
     thamani_audit_admin_action($connection, $description);
 }
 
+const THAMANI_ADMIN_PERMISSIONS = [
+    'overview'    => 'Dashboard Overview',
+    'teachers'    => 'Teachers & Staff',
+    'audit'       => 'Audit Trail',
+    'enrollment'  => 'Student Enrollments & Lock',
+    'profiles'    => 'Student Profiles',
+    'fees'        => 'Fees Module & Bursar Tools',
+    'alumni'      => 'Alumni Management',
+    'calendar'    => 'Calendar & Public Fees',
+    'timetables'  => 'Class Timetables',
+    'duty_roster' => 'TOD Duty Roster',
+    'reporting'   => 'Academic Reporting Control',
+    'sms'         => 'SMS Messaging',
+    'gallery'     => 'Gallery',
+];
+
+function thamani_ensure_admin_rbac_columns($connection): void {
+    static $done = false;
+    if ($done || !$connection) {
+        return;
+    }
+    if (!thamani_db_column_exists($connection, 'admins', 'role')) {
+        $sql = ($connection->driver === 'pgsql')
+            ? "ALTER TABLE admins ADD COLUMN IF NOT EXISTS role VARCHAR(30) DEFAULT 'admin'"
+            : "ALTER TABLE admins ADD COLUMN role TEXT DEFAULT 'admin'";
+        thamani_db_query($connection, $sql);
+    }
+    if (!thamani_db_column_exists($connection, 'admins', 'permissions_json')) {
+        $sql = ($connection->driver === 'pgsql')
+            ? "ALTER TABLE admins ADD COLUMN IF NOT EXISTS permissions_json TEXT"
+            : "ALTER TABLE admins ADD COLUMN permissions_json TEXT";
+        thamani_db_query($connection, $sql);
+    }
+    $done = true;
+}
+
+function admin_is_superadmin(): bool {
+    return !empty($_SESSION['admin_id']) && strtolower((string)($_SESSION['admin_role'] ?? 'admin')) === 'admin';
+}
+
+function admin_has_permission(string $perm): bool {
+    if (empty($_SESSION['admin_id'])) {
+        return false;
+    }
+    $role = strtolower((string)($_SESSION['admin_role'] ?? 'admin'));
+    if ($role === 'admin') {
+        return true;
+    }
+    if ($role === 'bursar' && $perm === 'fees') {
+        return true;
+    }
+    $perms = $_SESSION['admin_permissions'] ?? [];
+    return is_array($perms) && in_array($perm, $perms, true);
+}
+
+function require_admin_permission(string $perm): void {
+    require_admin_login();
+    if (!admin_has_permission($perm)) {
+        $_SESSION['admin_flash'] = ['type' => 'error', 'message' => 'Access Denied: You do not have permission for that section.'];
+        header('Location: admin_dashboard.php');
+        exit;
+    }
+}
+
 function require_admin_login(): void {
     thamani_validate_authenticated_session($GLOBALS['conn']);
     if (empty($_SESSION['admin_id'])) {
         header('Location: login.php');
         exit;
     }
-    if (($_SESSION['admin_role'] ?? 'admin') === 'bursar') {
+    if (strtolower((string)($_SESSION['admin_role'] ?? 'admin')) === 'bursar') {
         header('Location: fees_status.php');
         exit;
     }
@@ -123,12 +187,35 @@ function require_admin_login(): void {
 
 function require_fees_access(): void {
     thamani_validate_authenticated_session($GLOBALS['conn']);
-    $role = strtolower((string)($_SESSION['admin_role'] ?? 'admin'));
-    if (empty($_SESSION['admin_id']) || !in_array($role, ['admin', 'bursar'], true)) {
+    if (empty($_SESSION['admin_id']) || !admin_has_permission('fees')) {
         header('Location: login.php');
         exit;
     }
     thamani_audit_admin_request($GLOBALS['conn']);
+}
+
+function can_manage_enrollments($connection): bool {
+    thamani_validate_authenticated_session($connection);
+    if (!empty($_SESSION['admin_id']) && admin_has_permission('enrollment')) {
+        return true;
+    }
+    $teacherId = (int)($_SESSION['teacher_id'] ?? 0);
+    if ($teacherId > 0) {
+        $stmt = thamani_db_prepare($connection, "SELECT can_view_enrollments, is_active FROM teachers WHERE id = ? LIMIT 1");
+        if ($stmt) {
+            thamani_db_stmt_bind_param($stmt, 'i', $teacherId);
+            thamani_db_stmt_execute($stmt);
+            $res = thamani_db_stmt_get_result($stmt);
+            $row = $res ? thamani_db_fetch_assoc($res) : null;
+            thamani_db_stmt_close($stmt);
+            if ($row && (int)$row['is_active'] === 1 && (int)$row['can_view_enrollments'] === 1) {
+                $_SESSION['teacher_can_view_enrollments'] = 1;
+                return true;
+            }
+        }
+        $_SESSION['teacher_can_view_enrollments'] = 0;
+    }
+    return false;
 }
 
 function require_admin_password_changed(): void {

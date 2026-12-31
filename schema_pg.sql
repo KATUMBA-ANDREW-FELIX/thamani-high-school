@@ -457,8 +457,9 @@ CREATE TABLE IF NOT EXISTS bank_transactions (
 
 -- Add pay_code column to students (used by ensure_student_pay_codes())
 ALTER TABLE students ADD COLUMN IF NOT EXISTS pay_code VARCHAR(100);
--- Add role column to admins (supports 'admin' and 'bursar')
+-- Add role & permissions_json columns to admins (supports 'admin', 'subadmin', 'bursar')
 ALTER TABLE admins ADD COLUMN IF NOT EXISTS role VARCHAR(30) DEFAULT 'admin';
+ALTER TABLE admins ADD COLUMN IF NOT EXISTS permissions_json TEXT;
 
 -- Term-based class fees
 CREATE TABLE IF NOT EXISTS class_term_fees (

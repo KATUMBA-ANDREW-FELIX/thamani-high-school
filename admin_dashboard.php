@@ -70,6 +70,12 @@ if ($profileStudentsRes) {
 $allStudents = [];
 $rs = thamani_db_query($conn, "SELECT id, full_name, date_of_birth, gender, nationality, lin_number, previous_school, class_level, stream, guardian_name, guardian_relationship, guardian_phone, guardian_email, guardian_address, guardian_occupation, emergency_name, emergency_phone, medical_notes, academic_doc_path, recommendation_doc_path, medical_doc_path, status, registered_at, last_login FROM students ORDER BY registered_at DESC");
 if ($rs) while ($r = thamani_db_fetch_assoc($rs)) $allStudents[] = $r;
+$recentStudents = array_slice($allStudents, 0, 5);
+$enrollmentsLocked = (thamani_get_setting($conn, 'enrollments_locked', '0') === '1');
+if (empty($_SESSION['enrollment_control_csrf_token'])) {
+    $_SESSION['enrollment_control_csrf_token'] = bin2hex(random_bytes(32));
+}
+$enrollmentControlCsrfToken = $_SESSION['enrollment_control_csrf_token'];
 
 $feesClasses = [
     'Senior 1' => 'Senior One',
@@ -160,6 +166,7 @@ foreach ($allStudentFeeAccounts as $fa) {
 $allAlumni = [];
 $ra = thamani_db_query($conn, "SELECT id, name, year, profession, phone, email FROM alumni ORDER BY id DESC");
 if ($ra) while ($r = thamani_db_fetch_assoc($ra)) $allAlumni[] = $r;
+$recentAlumni = array_slice($allAlumni, 0, 5);
 
 $allTeachers = [];
 $rt = thamani_db_query($conn, "SELECT id, staff_id, full_name, email, phone, department, is_class_teacher, class_teacher_of, class_teacher_stream, classes_taught, can_view_enrollments, can_manage_duty_roster, can_send_sms, is_active, created_at, last_login FROM teachers ORDER BY created_at DESC");
@@ -1185,10 +1192,25 @@ if (!empty($_SESSION['admin_flash'])) {
                         <div>
                             <h3 class="text-xl font-black text-gray-900 flex items-center gap-2">
                                 <i data-lucide="users" class="w-6 h-6 text-amber-600"></i> Student Enrollment Registry
+                                <?php if ($enrollmentsLocked): ?>
+                                    <span class="px-2.5 py-0.5 text-[11px] font-extrabold rounded-full bg-red-100 text-red-800">LOCKED</span>
+                                <?php else: ?>
+                                    <span class="px-2.5 py-0.5 text-[11px] font-extrabold rounded-full bg-green-100 text-green-800">OPEN</span>
+                                <?php endif; ?>
                             </h3>
-                            <p class="text-xs text-gray-500 mt-1">Review application details, filter by class or admission status, and update student status.</p>
+                            <p class="text-xs text-gray-500 mt-1">Review application details, filter by class or admission status, lock enrollments, or delegate control.</p>
                         </div>
                         <div class="flex items-center gap-3 flex-wrap">
+                            <!-- Lock / Unlock Enrollments -->
+                            <form method="post" action="admin_enrollment_control.php" class="inline">
+                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($enrollmentControlCsrfToken) ?>">
+                                <input type="hidden" name="action" value="toggle_lock">
+                                <input type="hidden" name="lock" value="<?= $enrollmentsLocked ? '0' : '1' ?>">
+                                <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-extrabold shadow-sm flex items-center gap-1.5 <?= $enrollmentsLocked ? 'bg-green-600 hover:bg-green-700 text-white' : 'bg-red-600 hover:bg-red-700 text-white' ?>">
+                                    <i data-lucide="<?= $enrollmentsLocked ? 'unlock' : 'lock' ?>" class="w-4 h-4"></i>
+                                    <?= $enrollmentsLocked ? 'Unlock Enrollments' : 'Lock Enrollments' ?>
+                                </button>
+                            </form>
                             <!-- Status Filter Buttons -->
                             <div class="flex bg-gray-100 p-1 rounded-xl gap-1 border border-gray-200">
                                 <button onclick="setStudentStatusFilter('ALL');" id="status-btn-all" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-gray-900 shadow-sm">All (<?= $totalStudents ?>)</button>
@@ -1207,6 +1229,42 @@ if (!empty($_SESSION['admin_flash'])) {
                                 <i data-lucide="plus" class="w-4 h-4"></i> New Student
                             </a>
                         </div>
+                    </div>
+
+                    <!-- Delegation Control Panel -->
+                    <?php $delegatedTeachers = array_values(array_filter($allTeachers, fn($t) => (int)($t['can_view_enrollments'] ?? 0) === 1)); ?>
+                    <div class="mb-5 p-4 rounded-xl bg-gray-50 border border-gray-200 flex flex-wrap items-center justify-between gap-4">
+                        <div class="text-xs">
+                            <span class="font-extrabold text-gray-800 uppercase tracking-wider">Delegated Enrollment Controllers:</span>
+                            <?php if (empty($delegatedTeachers)): ?>
+                                <span class="text-gray-500 ml-1">None (Main Administrator only)</span>
+                            <?php else: ?>
+                                <span class="inline-flex flex-wrap gap-1.5 ml-2">
+                                    <?php foreach ($delegatedTeachers as $dt): ?>
+                                        <form method="post" action="admin_enrollment_control.php" class="inline-flex items-center gap-1 bg-white border border-gray-300 rounded-lg px-2 py-1">
+                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($enrollmentControlCsrfToken) ?>">
+                                            <input type="hidden" name="action" value="set_delegation">
+                                            <input type="hidden" name="teacher_id" value="<?= (int)$dt['id'] ?>">
+                                            <input type="hidden" name="grant" value="0">
+                                            <span class="font-bold text-gray-800"><?= htmlspecialchars($dt['full_name']) ?></span>
+                                            <button type="submit" title="Revoke delegation" class="text-red-600 hover:text-red-800 font-bold ml-1">&times;</button>
+                                        </form>
+                                    <?php endforeach; ?>
+                                </span>
+                            <?php endif; ?>
+                        </div>
+                        <form method="post" action="admin_enrollment_control.php" class="flex items-center gap-2">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($enrollmentControlCsrfToken) ?>">
+                            <input type="hidden" name="action" value="set_delegation">
+                            <input type="hidden" name="grant" value="1">
+                            <select name="teacher_id" required class="px-3 py-1.5 border border-gray-300 rounded-lg text-xs bg-white">
+                                <option value="">-- Delegate to Staff --</option>
+                                <?php foreach ($allTeachers as $t): if ((int)($t['is_active'] ?? 1) !== 1 || (int)($t['can_view_enrollments'] ?? 0) === 1) continue; ?>
+                                    <option value="<?= (int)$t['id'] ?>"><?= htmlspecialchars($t['full_name']) ?> (<?= htmlspecialchars($t['staff_id']) ?>)</option>
+                                <?php endforeach; ?>
+                            </select>
+                            <button type="submit" class="px-3 py-1.5 bg-gray-900 text-white rounded-lg text-xs font-bold hover:bg-gray-800">Delegate Control</button>
+                        </form>
                     </div>
 
                     <div class="overflow-x-auto">
