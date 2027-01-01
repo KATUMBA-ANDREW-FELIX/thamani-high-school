@@ -12,6 +12,7 @@
 
 session_start();
 /** @var mysqli $conn */
+define('THAMANI_SKIP_SCHEMA_INIT', true);
 require_once __DIR__ . '/conn.php';
 
 $errors  = [];

@@ -156,13 +156,26 @@ if (!class_exists('ThamaniPolyfillConn')) {
                 $this->driver = 'sqlite';
             }
 
-            $this->initTables();
+            if (!defined('THAMANI_SKIP_SCHEMA_INIT') || !THAMANI_SKIP_SCHEMA_INIT) {
+                $this->initTables();
+            }
         }
 
         private function initTables() {
             static $initialized = false;
             if ($initialized) return;
             $initialized = true;
+
+            if ($this->driver === 'pgsql') {
+                try {
+                    $schemaMarker = $this->pdo->query(
+                        "SELECT setting_value FROM school_settings WHERE setting_key = 'schema_initialized' LIMIT 1"
+                    )->fetchColumn();
+                    if ($schemaMarker === '1') return;
+                } catch (Exception $e) {
+                    // The settings table may not exist on a first installation.
+                }
+            }
 
             try {
                 $chk = $this->pdo->query("SELECT 1 FROM admins LIMIT 1");
@@ -922,6 +935,18 @@ if (!class_exists('ThamaniPolyfillConn')) {
             } catch (Exception $e) {}
 
             // Duty roster records are user-managed. Do not reseed deleted rows on page load.
+
+            if ($this->driver === 'pgsql') {
+                try {
+                    $this->pdo->exec(
+                        "INSERT INTO school_settings (setting_key, setting_value)
+                         VALUES ('schema_initialized', '1')
+                         ON CONFLICT (setting_key) DO UPDATE SET setting_value = '1', updated_at = CURRENT_TIMESTAMP"
+                    );
+                } catch (Exception $e) {
+                    error_log('[ThamaniPolyfillConn] Could not save schema initialization marker: ' . $e->getMessage());
+                }
+            }
         }
 
         public function prepare($sql) {
