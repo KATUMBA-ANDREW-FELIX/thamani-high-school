@@ -16,6 +16,8 @@ require_once __DIR__ . '/conn.php';
 
 $errors  = [];
 $success = false;
+$paymentProofPath = null;
+$paymentProofStoredFile = null;
 $enrollmentsLocked = (thamani_get_setting($conn, 'enrollments_locked', '0') === '1');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $enrollmentsLocked) {
@@ -162,6 +164,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $enrollmentsLocked) {
         $errors[] = 'Medical notes must be 500 characters or fewer.';
     }
 
+    $paymentProofInfo = $_FILES['payment_proof'] ?? null;
+    if (!is_array($paymentProofInfo) || !isset($paymentProofInfo['error']) || is_array($paymentProofInfo['error'])) {
+        $errors[] = 'Proof of application fee payment is required.';
+    } elseif ($paymentProofInfo['error'] === UPLOAD_ERR_NO_FILE) {
+        $errors[] = 'Please upload proof of application fee payment.';
+    } elseif ($paymentProofInfo['error'] !== UPLOAD_ERR_OK) {
+        $errors[] = 'The payment proof image could not be uploaded. Please try again.';
+    } elseif (!isset($paymentProofInfo['size']) || !is_numeric($paymentProofInfo['size']) || (int)$paymentProofInfo['size'] > 10 * 1024 * 1024) {
+        $errors[] = 'The payment proof image must be no larger than 10MB.';
+    }
+
     // Declaration
     if ($declaration !== 1) {
         $errors[] = 'You must accept the declaration to submit the application.';
@@ -224,6 +237,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $enrollmentsLocked) {
     $recommendationDocPath = !empty($_FILES['recommendation_doc']) ? $handleDocUpload($_FILES['recommendation_doc'], 'recommendation', $lin_number) : null;
     $medicalDocPath        = !empty($_FILES['medical_doc'])        ? $handleDocUpload($_FILES['medical_doc'], 'medical', $lin_number) : null;
 
+    if (empty($errors)) {
+        $paymentProofTempPath = $paymentProofInfo['tmp_name'] ?? '';
+        $paymentProofImage = is_string($paymentProofTempPath) && is_uploaded_file($paymentProofTempPath)
+            ? @getimagesize($paymentProofTempPath)
+            : false;
+        $paymentProofMime = is_array($paymentProofImage) ? ($paymentProofImage['mime'] ?? '') : '';
+        $paymentProofTypes = [
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+        ];
+
+        if (!isset($paymentProofTypes[$paymentProofMime])) {
+            $errors[] = 'Payment proof must be a valid JPG, PNG, or WebP image.';
+        } else {
+            $paymentProofDir = __DIR__ . '/uploads/payment_proofs/';
+            if (!is_dir($paymentProofDir) && !mkdir($paymentProofDir, 0700, true) && !is_dir($paymentProofDir)) {
+                $errors[] = 'The payment proof could not be saved. Please contact the Admissions Office.';
+            } else {
+                $paymentProofFilename = 'payment_proof_' . bin2hex(random_bytes(16)) . '.' . $paymentProofTypes[$paymentProofMime];
+                $paymentProofStoredFile = $paymentProofDir . $paymentProofFilename;
+                if (!move_uploaded_file($paymentProofTempPath, $paymentProofStoredFile)) {
+                    $paymentProofStoredFile = null;
+                    $errors[] = 'The payment proof could not be saved. Please try again.';
+                } else {
+                    $paymentProofPath = 'uploads/payment_proofs/' . $paymentProofFilename;
+                }
+            }
+        }
+    }
+
     // ---------- 4. Database insert ----------
     if (empty($errors)) {
         // 4a. Duplicate LIN check
@@ -252,9 +296,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $enrollmentsLocked) {
                             guardian_name, guardian_relationship, guardian_phone,
                             guardian_email, guardian_address, guardian_occupation,
                             emergency_name, emergency_phone, medical_notes,
-                            academic_doc_path, recommendation_doc_path, medical_doc_path,
+                            academic_doc_path, recommendation_doc_path, medical_doc_path, proof_of_payment_path,
                             status, registered_at
-                          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', NOW())";
+                          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', NOW())";
 
             $stmt = thamani_db_prepare($conn, $insertSql);
 
@@ -271,7 +315,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $enrollmentsLocked) {
                 $medicalNotes       = $medical_notes       !== '' ? $medical_notes       : null;
 
                 // Stream is intentionally blank until an administrator assigns placement.
-                $types = "ssssssssssssssssssss";
+                $types = "sssssssssssssssssssss";
 
                 thamani_db_stmt_bind_param(
                     $stmt,
@@ -295,7 +339,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $enrollmentsLocked) {
                     $medicalNotes,
                     $academicDocPath,
                     $recommendationDocPath,
-                    $medicalDocPath
+                    $medicalDocPath,
+                    $paymentProofPath
                 );
 
                 if (thamani_db_stmt_execute($stmt)) {
@@ -343,6 +388,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $enrollmentsLocked) {
             }
         }
     }
+}
+
+if (!$success && $paymentProofStoredFile !== null && is_file($paymentProofStoredFile) && !unlink($paymentProofStoredFile)) {
+    error_log('[Enrollment Payment Proof Cleanup] Failed to remove an unlinked payment proof upload.');
 }
 
 // ---------- 5. Build flash messages ----------

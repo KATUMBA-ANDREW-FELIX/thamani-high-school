@@ -69,7 +69,7 @@ if ($profileStudentsRes) {
 }
 
 $allStudents = [];
-$rs = thamani_db_query($conn, "SELECT id, full_name, date_of_birth, gender, nationality, lin_number, previous_school, class_level, stream, guardian_name, guardian_relationship, guardian_phone, guardian_email, guardian_address, guardian_occupation, emergency_name, emergency_phone, medical_notes, academic_doc_path, recommendation_doc_path, medical_doc_path, status, registered_at, last_login FROM students ORDER BY registered_at DESC");
+$rs = thamani_db_query($conn, "SELECT id, full_name, date_of_birth, gender, nationality, lin_number, previous_school, class_level, stream, guardian_name, guardian_relationship, guardian_phone, guardian_email, guardian_address, guardian_occupation, emergency_name, emergency_phone, medical_notes, academic_doc_path, recommendation_doc_path, medical_doc_path, proof_of_payment_path, status, registered_at, last_login FROM students ORDER BY registered_at DESC");
 if ($rs) while ($r = thamani_db_fetch_assoc($rs)) $allStudents[] = $r;
 $recentStudents = array_slice($allStudents, 0, 5);
 $enrollmentsLocked = (thamani_get_setting($conn, 'enrollments_locked', '0') === '1');
@@ -4143,6 +4143,28 @@ if (!empty($_SESSION['admin_flash'])) {
                         ` : `
                             <div class="flex items-center justify-between p-3 bg-white border border-gray-100 rounded-xl text-gray-400 text-xs italic">
                                 <span class="flex items-center gap-2"><i data-lucide="stethoscope" class="w-4 h-4 text-gray-300"></i> Medical Record Document</span>
+                                <span class="bg-gray-100 text-gray-500 px-2 py-0.5 rounded text-[10px] font-semibold">Not Uploaded</span>
+                            </div>
+                        `}
+
+                        ${s.proof_of_payment_path ? `
+                            <div class="flex items-center justify-between p-3 bg-white border border-gray-200 rounded-xl shadow-sm">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-lg bg-amber-500/10 text-amber-700 flex items-center justify-center font-bold">
+                                        <i data-lucide="receipt-text" class="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-xs font-bold text-gray-900">Application Fee Payment Proof</div>
+                                        <div class="text-[11px] text-gray-500">Submitted receipt image</div>
+                                    </div>
+                                </div>
+                                <a href="view_enrollment_payment_proof.php?id=${encodeURIComponent(s.id)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 bg-brand-green text-white font-bold rounded-xl text-xs hover:bg-brand-darkGreen transition-colors flex items-center gap-1.5 shadow-sm">
+                                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i> View Proof
+                                </a>
+                            </div>
+                        ` : `
+                            <div class="flex items-center justify-between p-3 bg-white border border-gray-100 rounded-xl text-gray-400 text-xs italic">
+                                <span class="flex items-center gap-2"><i data-lucide="receipt-text" class="w-4 h-4 text-gray-300"></i> Application Fee Payment Proof</span>
                                 <span class="bg-gray-100 text-gray-500 px-2 py-0.5 rounded text-[10px] font-semibold">Not Uploaded</span>
                             </div>
                         `}

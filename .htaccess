@@ -5,6 +5,8 @@ Options -Indexes
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    RewriteRule ^uploads/payment_proofs/ - [F,NC,L]
+
     # Redirect legacy login & raw template .html URLs to their live PHP controllers
     RewriteRule ^teacher-login\.(php|html)$ login.php [R=302,L]
     RewriteRule ^student-login\.(php|html)$ login.php [R=302,L]

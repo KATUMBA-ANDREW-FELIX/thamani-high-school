@@ -124,27 +124,33 @@ $logoutLink = $isStudent ? 'student_logout.php' : ($isTeacher ? 'teacher_logout.
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <!-- Map View Container -->
                 <div class="lg:col-span-2 bg-white rounded-3xl p-4 shadow-md border border-gray-200 flex flex-col">
-                    <div class="flex justify-between items-center px-4 py-3 border-b border-gray-100 mb-4">
+                    <div class="flex justify-between items-center px-4 py-3 border-b border-gray-100 mb-4 flex-wrap gap-2">
                         <div class="flex items-center gap-2">
                             <i data-lucide="map-pin" class="w-5 h-5 text-amber-600"></i>
                             <h2 class="text-lg font-bold text-gray-900">Interactive Location Map</h2>
                         </div>
-                        <span class="text-xs bg-amber-100 text-amber-900 font-bold px-3 py-1 rounded-full">Kakiri Main Gate</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs bg-amber-100 text-amber-900 font-bold px-3 py-1 rounded-full">Thamani High School</span>
+                            <span class="text-xs bg-blue-100 text-blue-900 font-bold px-3 py-1 rounded-full inline-flex items-center gap-1">
+                                <i data-lucide="satellite" class="w-3 h-3"></i> Satellite View
+                            </span>
+                        </div>
                     </div>
                     <div class="w-full h-[450px] rounded-2xl overflow-hidden shadow-inner border border-gray-200">
+                        <!-- ✅ SATELLITE MAP PINPOINTING THAMANI HIGH SCHOOL -->
                         <iframe
-                            title="Thamani High School Location"
+                            title="Thamani High School Location - Satellite View"
                             class="w-full h-full border-0"
                             loading="lazy"
                             allowfullscreen
                             referrerpolicy="no-referrer-when-downgrade"
-                            src="https://maps.google.com/maps?q=Kakiri,Wakiso,Uganda&t=&z=14&ie=UTF8&iwloc=&output=embed">
+                            src="https://maps.google.com/maps?q=0.4815,32.3892+(Thamani+High+School)&t=k&z=17&ie=UTF8&iwloc=&output=embed">
                         </iframe>
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-4 mt-4 px-2 pt-2">
                         <div class="text-xs text-gray-500 font-medium">GPS Coordinates: <strong class="text-gray-800 font-mono">0.4815° N, 32.3892° E</strong></div>
-                        <a href="https://maps.google.com/?q=Kakiri,Wakiso,Uganda" target="_blank" rel="noopener noreferrer" class="px-4 py-2 bg-brand-green text-amber-400 font-bold rounded-xl text-xs flex items-center gap-2 shadow hover:bg-brand-darkGreen transition-all">
-                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Open in Google Maps
+                        <a href="https://maps.google.com/?q=0.4815,32.3892&t=k&z=17" target="_blank" rel="noopener noreferrer" class="px-4 py-2 bg-brand-green text-amber-400 font-bold rounded-xl text-xs flex items-center gap-2 shadow hover:bg-brand-darkGreen transition-all">
+                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Open in Google Maps (Satellite)
                         </a>
                     </div>
                 </div>
