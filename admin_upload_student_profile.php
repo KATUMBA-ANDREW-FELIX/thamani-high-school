@@ -79,9 +79,6 @@ if ((int)$file['size'] > 256 * 1024) {
 $imageInfo = @getimagesize($file['tmp_name']);
 $fileInfo = function_exists('finfo_open') ? finfo_open(FILEINFO_MIME_TYPE) : false;
 $mime = $fileInfo ? finfo_file($fileInfo, $file['tmp_name']) : '';
-if ($fileInfo) {
-    finfo_close($fileInfo);
-}
 if (
     !$imageInfo
     || $mime !== 'image/jpeg'
