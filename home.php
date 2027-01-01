@@ -8,6 +8,28 @@ $isTeacher = !empty($_SESSION['teacher_id']);
 $isAdmin   = !empty($_SESSION['admin_id']);
 $isLoggedIn = $isStudent || $isTeacher || $isAdmin;
 
+if (!function_exists('format_thamani_date')) {
+    function format_thamani_date($value, string $format = 'd M Y'): string {
+        if ($value === null || $value === '') return 'N/A';
+        $timestamp = strtotime((string)$value);
+        return $timestamp !== false ? date($format, $timestamp) : 'N/A';
+    }
+}
+
+require_once __DIR__ . '/conn.php';
+$homeNews = [];
+$homeNewsResult = thamani_db_query(
+    $conn,
+    "SELECT id, title, description, file_name, file_path, uploaded_at
+     FROM calendar_documents
+     WHERE is_active = 1 AND show_on_home = 1
+     ORDER BY pin_to_top DESC, uploaded_at DESC, id DESC
+     LIMIT 3"
+);
+if ($homeNewsResult) {
+    while ($row = thamani_db_fetch_assoc($homeNewsResult)) $homeNews[] = $row;
+}
+
 $dashboardLink = 'home.php';
 $logoutLink    = '#';
 $viewerName    = '';
@@ -210,7 +232,29 @@ if ($isStudent) {
                         </div>
                         <a href="calendar.php" class="px-6 py-2.5 rounded-lg font-bold border-2 border-brand-green text-brand-green hover:bg-brand-green hover:text-white transition-colors text-sm">View Calendar &amp; Documents</a>
                     </div>
-                    <div id="home-circulars-container" class="grid grid-cols-1 md:grid-cols-3 gap-8"></div>
+                    <div id="home-circulars-container" class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <?php if (!empty($homeNews)): ?>
+                            <?php foreach ($homeNews as $news): ?>
+                                <article class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow flex flex-col justify-between">
+                                    <div>
+                                        <span class="inline-block px-3 py-1 rounded-full bg-brand-lightMaroon text-brand-maroon font-bold text-xs mb-3">
+                                            Circular • <?= htmlspecialchars(format_thamani_date($news['uploaded_at'] ?? null, 'Y-m-d'), ENT_QUOTES, 'UTF-8') ?>
+                                        </span>
+                                        <h3 class="text-xl font-bold text-brand-green mb-2"><?= htmlspecialchars($news['title'], ENT_QUOTES, 'UTF-8') ?></h3>
+                                        <?php if (!empty($news['description'])): ?>
+                                            <p class="text-gray-600 text-sm line-clamp-3 mb-4"><?= htmlspecialchars($news['description'], ENT_QUOTES, 'UTF-8') ?></p>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class="pt-4 border-t border-gray-100 flex justify-between items-center gap-3">
+                                        <span class="text-xs text-gray-500 font-semibold truncate"><?= htmlspecialchars($news['file_name'], ENT_QUOTES, 'UTF-8') ?></span>
+                                        <a href="<?= htmlspecialchars($news['file_path'], ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener" class="text-brand-maroon font-bold text-xs hover:underline whitespace-nowrap">Download ↓</a>
+                                    </div>
+                                </article>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <p class="text-gray-500 text-sm">No news documents are currently published.</p>
+                        <?php endif; ?>
+                    </div>
                 </div>
             </div>
 
@@ -268,7 +312,6 @@ if ($isStudent) {
         </div>
     </footer>
 
-    <script src="app.js"></script>
     <script>
         lucide.createIcons();
         window.addEventListener('load', () => {

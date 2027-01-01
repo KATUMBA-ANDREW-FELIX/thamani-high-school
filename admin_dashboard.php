@@ -174,7 +174,7 @@ $rt = thamani_db_query($conn, "SELECT id, staff_id, full_name, email, phone, dep
 if ($rt) while ($r = thamani_db_fetch_assoc($rt)) $allTeachers[] = $r;
 
 $allCalendar = [];
-$rc = thamani_db_query($conn, "SELECT id, title, doc_type, description, file_path, file_name, file_size, uploaded_at FROM calendar_documents WHERE is_active = 1 ORDER BY uploaded_at DESC");
+$rc = thamani_db_query($conn, "SELECT id, title, doc_type, description, file_path, file_name, file_size, show_on_home, pin_to_top, uploaded_at FROM calendar_documents WHERE is_active = 1 ORDER BY uploaded_at DESC");
 if ($rc) while ($r = thamani_db_fetch_assoc($rc)) $allCalendar[] = $r;
 
 $allCalendarEvents = [];
@@ -2200,6 +2200,24 @@ if (!empty($_SESSION['admin_flash'])) {
                                             <td class="p-3.5 text-xs text-gray-500 font-mono"><?= $szFmt ?></td>
                                             <td class="p-3.5 text-xs text-gray-500 font-mono"><?= format_thamani_date($c['uploaded_at'] ?? null) ?></td>
                                             <td class="p-3.5 text-right whitespace-nowrap">
+                                                <form action="admin_document_actions.php" method="post" class="inline">
+                                                    <input type="hidden" name="id" value="<?= (int)$c['id'] ?>">
+                                                    <input type="hidden" name="show_on_home" value="<?= (int)!empty($c['show_on_home']) ?>">
+                                                    <input type="hidden" name="pin_to_top" value="<?= (int)!empty($c['pin_to_top']) ?>">
+                                                    <button type="submit" name="action" value="toggle_home" class="inline-flex items-center gap-1 px-3 py-1.5 <?= !empty($c['show_on_home']) ? 'bg-amber-500 text-gray-900' : 'bg-gray-200 text-gray-700' ?> font-bold rounded-xl text-xs hover:opacity-80">
+                                                        <i data-lucide="newspaper" class="w-3.5 h-3.5"></i> <?= !empty($c['show_on_home']) ? 'News On' : 'News Off' ?>
+                                                    </button>
+                                                </form>
+                                                <?php if (!empty($c['show_on_home'])): ?>
+                                                <form action="admin_document_actions.php" method="post" class="inline">
+                                                    <input type="hidden" name="id" value="<?= (int)$c['id'] ?>">
+                                                    <input type="hidden" name="show_on_home" value="1">
+                                                    <input type="hidden" name="pin_to_top" value="<?= (int)!empty($c['pin_to_top']) ?>">
+                                                    <button type="submit" name="action" value="toggle_pin" class="inline-flex items-center gap-1 px-3 py-1.5 <?= !empty($c['pin_to_top']) ? 'bg-brand-maroon text-white' : 'bg-gray-200 text-gray-700' ?> font-bold rounded-xl text-xs hover:opacity-80">
+                                                        <i data-lucide="pin" class="w-3.5 h-3.5"></i> <?= !empty($c['pin_to_top']) ? 'Pinned' : 'Pin Top' ?>
+                                                    </button>
+                                                </form>
+                                                <?php endif; ?>
                                                 <a href="<?= htmlspecialchars($c['file_path']) ?>" target="_blank"
                                                    class="inline-flex items-center gap-1 px-3.5 py-1.5 bg-gray-900 text-white font-bold rounded-xl text-xs hover:bg-gray-800 transition-colors">
                                                     <i data-lucide="download" class="w-3.5 h-3.5 text-amber-400"></i> Open File
@@ -3298,6 +3316,14 @@ if (!empty($_SESSION['admin_flash'])) {
                         <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Document File (PDF / Word / Excel) <span class="text-amber-600">*</span></label>
                         <input type="file" name="doc_file" required accept=".pdf,.doc,.docx,.xls,.xlsx" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs">
                     </div>
+                    <label class="flex items-start gap-3 p-3 rounded-xl border border-gray-200 bg-gray-50 cursor-pointer">
+                        <input type="checkbox" name="show_on_home" value="1" class="mt-0.5">
+                        <span><span class="block text-sm font-bold text-gray-900">Show in Latest News</span><span class="block text-xs text-gray-500">Display this document on the public home page.</span></span>
+                    </label>
+                    <label class="flex items-start gap-3 p-3 rounded-xl border border-gray-200 bg-gray-50 cursor-pointer">
+                        <input type="checkbox" name="pin_to_top" value="1" class="mt-0.5">
+                        <span><span class="block text-sm font-bold text-gray-900">Pin to the top</span><span class="block text-xs text-gray-500">Keep this document first in Latest News.</span></span>
+                    </label>
                 </div>
                 <div class="px-6 py-4 border-t border-gray-100 bg-gray-50 flex-shrink-0 flex gap-3">
                     <button type="submit" class="flex-1 py-3 bg-gray-900 text-amber-400 font-extrabold rounded-xl hover:bg-gray-800 text-xs flex items-center justify-center gap-2 shadow">

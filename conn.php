@@ -320,6 +320,8 @@ if (!class_exists('ThamaniPolyfillConn')) {
                         mime_type TEXT,
                         uploaded_by INTEGER,
                         is_active INTEGER DEFAULT 1,
+                        show_on_home INTEGER DEFAULT 0,
+                        pin_to_top INTEGER DEFAULT 0,
                         uploaded_at DATETIME DEFAULT CURRENT_TIMESTAMP
                     );
 
@@ -770,6 +772,8 @@ if (!class_exists('ThamaniPolyfillConn')) {
                 try { $this->pdo->exec("ALTER TABLE reporting_windows ADD COLUMN IF NOT EXISTS disabled_points_levels TEXT DEFAULT ''"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE bank_integrations ADD COLUMN IF NOT EXISTS webhook_url TEXT"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE bank_integrations ADD COLUMN IF NOT EXISTS webhook_secret TEXT"); } catch (Exception $e) {}
+                try { $this->pdo->exec("ALTER TABLE calendar_documents ADD COLUMN IF NOT EXISTS show_on_home INT DEFAULT 0"); } catch (Exception $e) {}
+                try { $this->pdo->exec("ALTER TABLE calendar_documents ADD COLUMN IF NOT EXISTS pin_to_top INT DEFAULT 0"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE teachers ADD COLUMN IF NOT EXISTS can_send_sms INT DEFAULT 0"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE teachers ADD COLUMN IF NOT EXISTS phone VARCHAR(30)"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE teachers ADD COLUMN IF NOT EXISTS last_login TIMESTAMP WITH TIME ZONE"); } catch (Exception $e) {}
@@ -888,6 +892,8 @@ if (!class_exists('ThamaniPolyfillConn')) {
                 try { $this->pdo->exec("ALTER TABLE reporting_windows ADD COLUMN disabled_points_levels TEXT DEFAULT ''"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE bank_integrations ADD COLUMN webhook_url TEXT"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE bank_integrations ADD COLUMN webhook_secret TEXT"); } catch (Exception $e) {}
+                try { $this->pdo->exec("ALTER TABLE calendar_documents ADD COLUMN show_on_home INTEGER DEFAULT 0"); } catch (Exception $e) {}
+                try { $this->pdo->exec("ALTER TABLE calendar_documents ADD COLUMN pin_to_top INTEGER DEFAULT 0"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE teachers ADD COLUMN can_send_sms INTEGER DEFAULT 0"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE teachers ADD COLUMN phone TEXT"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE teachers ADD COLUMN last_login DATETIME"); } catch (Exception $e) {}

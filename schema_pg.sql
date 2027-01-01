@@ -133,6 +133,8 @@ CREATE TABLE IF NOT EXISTS calendar_documents (
     mime_type VARCHAR(100),
     uploaded_by INT,
     is_active INT DEFAULT 1,
+    show_on_home INT DEFAULT 0,
+    pin_to_top INT DEFAULT 0,
     uploaded_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 

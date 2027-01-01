@@ -53,6 +53,8 @@ $allowedMimes = [
 $title       = trim($_POST['title']       ?? '');
 $docType     = trim($_POST['doc_type']    ?? 'calendar');
 $description = trim($_POST['description'] ?? '');
+$showOnHome  = isset($_POST['show_on_home']) ? 1 : 0;
+$pinToTop    = isset($_POST['pin_to_top']) ? 1 : 0;
 
 $errors = [];
 
@@ -132,8 +134,8 @@ if ($cRes['success']) {
 
 // ---------- Insert into DB ----------
 $sql = "INSERT INTO calendar_documents
-        (title, doc_type, description, file_name, stored_name, file_path, file_size, mime_type, uploaded_by)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        (title, doc_type, description, file_name, stored_name, file_path, file_size, mime_type, uploaded_by, show_on_home, pin_to_top)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
 $stmt = thamani_db_prepare($conn, $sql);
 
@@ -149,10 +151,10 @@ $descVal = $description !== '' ? $description : null;
 
 thamani_db_stmt_bind_param(
     $stmt,
-    "ssssssisi",
+    "ssssssisiii",
     $title, $docType, $descVal,
     $file['name'], $randomName, $relPath,
-    $file['size'], $mime, $adminId
+    $file['size'], $mime, $adminId, $showOnHome, $pinToTop
 );
 
 if (thamani_db_stmt_execute($stmt)) {
