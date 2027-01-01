@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS students (
     academic_doc_path TEXT,
     recommendation_doc_path TEXT,
     medical_doc_path TEXT,
+    proof_of_payment_path TEXT,
     profile_image_path TEXT,
     pay_code VARCHAR(100),
     status VARCHAR(50) DEFAULT 'Pending',
@@ -274,6 +275,7 @@ ALTER TABLE students ADD COLUMN IF NOT EXISTS last_login TIMESTAMP WITH TIME ZON
 ALTER TABLE students ADD COLUMN IF NOT EXISTS academic_doc_path TEXT;
 ALTER TABLE students ADD COLUMN IF NOT EXISTS recommendation_doc_path TEXT;
 ALTER TABLE students ADD COLUMN IF NOT EXISTS medical_doc_path TEXT;
+ALTER TABLE students ADD COLUMN IF NOT EXISTS proof_of_payment_path TEXT;
 ALTER TABLE students ADD COLUMN IF NOT EXISTS pay_code VARCHAR(100);
 
 -- Database Performance Indexes

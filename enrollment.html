@@ -267,10 +267,29 @@
                         <p class="text-xs text-gray-500 mt-3">The school administration assigns each student’s stream after reviewing the application.</p>
                     </div>
 
-                    <!-- SECTION 3: PARENT / GUARDIAN -->
+                    <!-- SECTION 3: APPLICATION FEE PAYMENT PROOF -->
                     <div>
                         <h2 class="section-title">
                             <span class="badge">3</span>
+                            <i data-lucide="receipt-text" class="w-5 h-5"></i>
+                            Application Fee Payment Proof
+                        </h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-bold text-gray-700 uppercase mb-1">
+                                    Upload an image of your payment receipt <span class="text-brand-maroon">*</span>
+                                </label>
+                                <input type="file" name="payment_proof" required accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-gray-50 focus:ring-2 focus:ring-brand-green focus:outline-none file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-brand-green file:text-white hover:file:bg-brand-darkGreen cursor-pointer">
+                                <p class="text-[11px] text-gray-500 mt-1">Required: JPG, PNG or WebP image, up to 10MB. Upload a clear image showing your application fee payment.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 4: PARENT / GUARDIAN -->
+                    <div>
+                        <h2 class="section-title">
+                            <span class="badge">4</span>
                             <i data-lucide="users" class="w-5 h-5"></i>
                             Parent / Guardian Information
                         </h2>
@@ -328,10 +347,10 @@
                         </div>
                     </div>
 
-                    <!-- SECTION 4: EMERGENCY & MEDICAL -->
+                    <!-- SECTION 5: EMERGENCY & MEDICAL -->
                     <div>
                         <h2 class="section-title">
-                            <span class="badge">4</span>
+                            <span class="badge">5</span>
                             <i data-lucide="heart-pulse" class="w-5 h-5"></i>
                             Emergency & Medical
                         </h2>

@@ -202,6 +202,7 @@ if (!class_exists('ThamaniPolyfillConn')) {
                         academic_doc_path TEXT,
                         recommendation_doc_path TEXT,
                         medical_doc_path TEXT,
+                        proof_of_payment_path TEXT,
                         profile_image_path TEXT,
                         status TEXT DEFAULT 'Pending',
                         password_hash TEXT,
@@ -749,6 +750,7 @@ if (!class_exists('ThamaniPolyfillConn')) {
                 try { $this->pdo->exec("ALTER TABLE students ADD COLUMN IF NOT EXISTS academic_doc_path TEXT"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE students ADD COLUMN IF NOT EXISTS recommendation_doc_path TEXT"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE students ADD COLUMN IF NOT EXISTS medical_doc_path TEXT"); } catch (Exception $e) {}
+                try { $this->pdo->exec("ALTER TABLE students ADD COLUMN IF NOT EXISTS proof_of_payment_path TEXT"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE students ADD COLUMN IF NOT EXISTS profile_image_path TEXT"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE students ADD COLUMN IF NOT EXISTS pay_code VARCHAR(100)"); } catch (Exception $e) {}
                 try {
@@ -883,6 +885,7 @@ if (!class_exists('ThamaniPolyfillConn')) {
                 try { $this->pdo->exec("ALTER TABLE students ADD COLUMN academic_doc_path TEXT"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE students ADD COLUMN recommendation_doc_path TEXT"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE students ADD COLUMN medical_doc_path TEXT"); } catch (Exception $e) {}
+                try { $this->pdo->exec("ALTER TABLE students ADD COLUMN proof_of_payment_path TEXT"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE students ADD COLUMN profile_image_path TEXT"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE student_marks ADD COLUMN stream TEXT DEFAULT 'Stream A'"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE student_marks ADD COLUMN window_id INTEGER DEFAULT 0"); } catch (Exception $e) {}
