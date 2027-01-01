@@ -38,8 +38,8 @@ if (!function_exists('bitlink_pay_env')) {
 
 if (!function_exists('bitlink_pay_config')) {
     function bitlink_pay_config(): array {
-        $unitPrice = max(1, (int)bitlink_pay_env('SMS_UNIT_PRICE_UGX', '50'));
-        $collPct   = (float)bitlink_pay_env('BITLINK_COLLECTION_FEE_PERCENT', '4.0');
+        $unitPrice = max(1, (int)bitlink_pay_env('SMS_UNIT_PRICE_UGX', '35'));
+        $collPct   = (float)bitlink_pay_env('BITLINK_COLLECTION_FEE_PERCENT', '3.0');
         $thamaniEmail = bitlink_pay_env('THAMANI_RECEIPT_EMAIL', 'info@thamani.ac.ug');
         $supportEmail = bitlink_pay_env('BITLINK_SUPPORT_EMAIL', 'felxkatumba4@gmail.com');
         $supportPhone = bitlink_pay_env('BITLINK_SUPPORT_PHONE', '0700126209');
@@ -74,7 +74,7 @@ if (!function_exists('bitlink_pay_config')) {
 
 if (!function_exists('bitlink_pay_calculate_fees')) {
     /**
-     * Calculate SMS package subtotal, 4% collection fee, Yo! clearing fee tier, and total UGX.
+     * Calculate SMS package subtotal, tax charge, and Yo! clearing fee tier.
      */
     function bitlink_pay_calculate_fees(int $smsUnits): array {
         $cfg       = bitlink_pay_config();
@@ -145,7 +145,7 @@ if (!function_exists('bitlink_pay_is_mock')) {
             || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
             || ((int)($_SERVER['SERVER_PORT'] ?? 80) === 443);
         $scheme = $https ? 'https' : 'http';
-        $host   = trim((string)($_SERVER['HTTP_HOST'] ?? bitlink_pay_env('DOMAIN', 'thamaniacademy.work.gd')));
+        $host   = trim((string)($_SERVER['HTTP_HOST'] ?? bitlink_pay_env('DOMAIN', 'thamanischool-dont.work.gd')));
         $dir    = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
         $base   = "{$scheme}://{$host}{$dir}";
 

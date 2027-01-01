@@ -31,6 +31,7 @@ function calendar_event_badge_class(string $category): string {
 require_once 'conn.php';
 require_once 'public_fee_structure.php';
 require_once 'bank_api_helper.php';
+require_once 'sms_helper.php';
 $adminPublicFees = thamani_public_fee_structure_load($conn);
 
 // ---------- Stat counters ----------
@@ -70,6 +71,12 @@ if ($profileStudentsRes) {
 $allStudents = [];
 $rs = thamani_db_query($conn, "SELECT id, full_name, date_of_birth, gender, nationality, lin_number, previous_school, class_level, stream, guardian_name, guardian_relationship, guardian_phone, guardian_email, guardian_address, guardian_occupation, emergency_name, emergency_phone, medical_notes, academic_doc_path, recommendation_doc_path, medical_doc_path, status, registered_at, last_login FROM students ORDER BY registered_at DESC");
 if ($rs) while ($r = thamani_db_fetch_assoc($rs)) $allStudents[] = $r;
+$recentStudents = array_slice($allStudents, 0, 5);
+$enrollmentsLocked = (thamani_get_setting($conn, 'enrollments_locked', '0') === '1');
+if (empty($_SESSION['enrollment_control_csrf_token'])) {
+    $_SESSION['enrollment_control_csrf_token'] = bin2hex(random_bytes(32));
+}
+$enrollmentControlCsrfToken = $_SESSION['enrollment_control_csrf_token'];
 
 $feesClasses = [
     'Senior 1' => 'Senior One',
@@ -160,13 +167,14 @@ foreach ($allStudentFeeAccounts as $fa) {
 $allAlumni = [];
 $ra = thamani_db_query($conn, "SELECT id, name, year, profession, phone, email FROM alumni ORDER BY id DESC");
 if ($ra) while ($r = thamani_db_fetch_assoc($ra)) $allAlumni[] = $r;
+$recentAlumni = array_slice($allAlumni, 0, 5);
 
 $allTeachers = [];
 $rt = thamani_db_query($conn, "SELECT id, staff_id, full_name, email, phone, department, is_class_teacher, class_teacher_of, class_teacher_stream, classes_taught, can_view_enrollments, can_manage_duty_roster, can_send_sms, is_active, created_at, last_login FROM teachers ORDER BY created_at DESC");
 if ($rt) while ($r = thamani_db_fetch_assoc($rt)) $allTeachers[] = $r;
 
 $allCalendar = [];
-$rc = thamani_db_query($conn, "SELECT id, title, doc_type, description, file_path, file_name, file_size, uploaded_at FROM calendar_documents WHERE is_active = 1 ORDER BY uploaded_at DESC");
+$rc = thamani_db_query($conn, "SELECT id, title, doc_type, description, file_path, file_name, file_size, show_on_home, pin_to_top, uploaded_at FROM calendar_documents WHERE is_active = 1 ORDER BY uploaded_at DESC");
 if ($rc) while ($r = thamani_db_fetch_assoc($rc)) $allCalendar[] = $r;
 
 $allCalendarEvents = [];
@@ -199,6 +207,32 @@ if ($rdr) while ($r = thamani_db_fetch_assoc($rdr)) $allDutyRosters[] = $r;
 $allReportingWindows = [];
 $rwRes = thamani_db_query($conn, "SELECT id, title, academic_year, term, assessment_type, is_open, is_published, show_positions, show_points, created_at FROM reporting_windows ORDER BY id DESC");
 if ($rwRes) while ($r = thamani_db_fetch_assoc($rwRes)) $allReportingWindows[] = $r;
+
+$reportSmsRecipientCounts = [];
+foreach ($allReportingWindows as $reportWindow) {
+    $reportSmsRecipientCounts[(int)$reportWindow['id']] = 0;
+    $recipientStmt = thamani_db_prepare($conn,
+        "SELECT DISTINCT s.guardian_phone
+           FROM student_marks sm
+           JOIN students s ON s.id = sm.student_id
+          WHERE sm.window_id = ?
+            AND s.guardian_phone IS NOT NULL
+            AND TRIM(s.guardian_phone) <> ''");
+    if ($recipientStmt) {
+        thamani_db_stmt_bind_param($recipientStmt, 'i', $reportWindow['id']);
+        thamani_db_stmt_execute($recipientStmt);
+        $recipientRes = thamani_db_stmt_get_result($recipientStmt);
+        $recipientPhones = [];
+        if ($recipientRes) {
+            while ($recipient = thamani_db_fetch_assoc($recipientRes)) {
+                $phone = normalize_ug_phone((string)$recipient['guardian_phone']);
+                if (is_valid_ug_phone($phone)) $recipientPhones[$phone] = true;
+            }
+        }
+        thamani_db_stmt_close($recipientStmt);
+        $reportSmsRecipientCounts[(int)$reportWindow['id']] = count($recipientPhones);
+    }
+}
 
 $allSubjectAssignments = [];
 $saRes = thamani_db_query($conn, "SELECT tsa.id, tsa.teacher_id, tsa.subject, tsa.class_level, tsa.stream, t.full_name as teacher_name, t.staff_id FROM teacher_subject_assignments tsa LEFT JOIN teachers t ON tsa.teacher_id = t.id ORDER BY tsa.class_level ASC, tsa.stream ASC, tsa.subject ASC");
@@ -1185,10 +1219,25 @@ if (!empty($_SESSION['admin_flash'])) {
                         <div>
                             <h3 class="text-xl font-black text-gray-900 flex items-center gap-2">
                                 <i data-lucide="users" class="w-6 h-6 text-amber-600"></i> Student Enrollment Registry
+                                <?php if ($enrollmentsLocked): ?>
+                                    <span class="px-2.5 py-0.5 text-[11px] font-extrabold rounded-full bg-red-100 text-red-800">LOCKED</span>
+                                <?php else: ?>
+                                    <span class="px-2.5 py-0.5 text-[11px] font-extrabold rounded-full bg-green-100 text-green-800">OPEN</span>
+                                <?php endif; ?>
                             </h3>
-                            <p class="text-xs text-gray-500 mt-1">Review application details, filter by class or admission status, and update student status.</p>
+                            <p class="text-xs text-gray-500 mt-1">Review application details, filter by class or admission status, lock enrollments, or delegate control.</p>
                         </div>
                         <div class="flex items-center gap-3 flex-wrap">
+                            <!-- Lock / Unlock Enrollments -->
+                            <form method="post" action="admin_enrollment_control.php" class="inline">
+                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($enrollmentControlCsrfToken) ?>">
+                                <input type="hidden" name="action" value="toggle_lock">
+                                <input type="hidden" name="lock" value="<?= $enrollmentsLocked ? '0' : '1' ?>">
+                                <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-extrabold shadow-sm flex items-center gap-1.5 <?= $enrollmentsLocked ? 'bg-green-600 hover:bg-green-700 text-white' : 'bg-red-600 hover:bg-red-700 text-white' ?>">
+                                    <i data-lucide="<?= $enrollmentsLocked ? 'unlock' : 'lock' ?>" class="w-4 h-4"></i>
+                                    <?= $enrollmentsLocked ? 'Unlock Enrollments' : 'Lock Enrollments' ?>
+                                </button>
+                            </form>
                             <!-- Status Filter Buttons -->
                             <div class="flex bg-gray-100 p-1 rounded-xl gap-1 border border-gray-200">
                                 <button onclick="setStudentStatusFilter('ALL');" id="status-btn-all" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-gray-900 shadow-sm">All (<?= $totalStudents ?>)</button>
@@ -1207,6 +1256,42 @@ if (!empty($_SESSION['admin_flash'])) {
                                 <i data-lucide="plus" class="w-4 h-4"></i> New Student
                             </a>
                         </div>
+                    </div>
+
+                    <!-- Delegation Control Panel -->
+                    <?php $delegatedTeachers = array_values(array_filter($allTeachers, fn($t) => (int)($t['can_view_enrollments'] ?? 0) === 1)); ?>
+                    <div class="mb-5 p-4 rounded-xl bg-gray-50 border border-gray-200 flex flex-wrap items-center justify-between gap-4">
+                        <div class="text-xs">
+                            <span class="font-extrabold text-gray-800 uppercase tracking-wider">Delegated Enrollment Controllers:</span>
+                            <?php if (empty($delegatedTeachers)): ?>
+                                <span class="text-gray-500 ml-1">None (Main Administrator only)</span>
+                            <?php else: ?>
+                                <span class="inline-flex flex-wrap gap-1.5 ml-2">
+                                    <?php foreach ($delegatedTeachers as $dt): ?>
+                                        <form method="post" action="admin_enrollment_control.php" class="inline-flex items-center gap-1 bg-white border border-gray-300 rounded-lg px-2 py-1">
+                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($enrollmentControlCsrfToken) ?>">
+                                            <input type="hidden" name="action" value="set_delegation">
+                                            <input type="hidden" name="teacher_id" value="<?= (int)$dt['id'] ?>">
+                                            <input type="hidden" name="grant" value="0">
+                                            <span class="font-bold text-gray-800"><?= htmlspecialchars($dt['full_name']) ?></span>
+                                            <button type="submit" title="Revoke delegation" class="text-red-600 hover:text-red-800 font-bold ml-1">&times;</button>
+                                        </form>
+                                    <?php endforeach; ?>
+                                </span>
+                            <?php endif; ?>
+                        </div>
+                        <form method="post" action="admin_enrollment_control.php" class="flex items-center gap-2">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($enrollmentControlCsrfToken) ?>">
+                            <input type="hidden" name="action" value="set_delegation">
+                            <input type="hidden" name="grant" value="1">
+                            <select name="teacher_id" required class="px-3 py-1.5 border border-gray-300 rounded-lg text-xs bg-white">
+                                <option value="">-- Delegate to Staff --</option>
+                                <?php foreach ($allTeachers as $t): if ((int)($t['is_active'] ?? 1) !== 1 || (int)($t['can_view_enrollments'] ?? 0) === 1) continue; ?>
+                                    <option value="<?= (int)$t['id'] ?>"><?= htmlspecialchars($t['full_name']) ?> (<?= htmlspecialchars($t['staff_id']) ?>)</option>
+                                <?php endforeach; ?>
+                            </select>
+                            <button type="submit" class="px-3 py-1.5 bg-gray-900 text-white rounded-lg text-xs font-bold hover:bg-gray-800">Delegate Control</button>
+                        </form>
                     </div>
 
                     <div class="overflow-x-auto">
@@ -2115,6 +2200,24 @@ if (!empty($_SESSION['admin_flash'])) {
                                             <td class="p-3.5 text-xs text-gray-500 font-mono"><?= $szFmt ?></td>
                                             <td class="p-3.5 text-xs text-gray-500 font-mono"><?= format_thamani_date($c['uploaded_at'] ?? null) ?></td>
                                             <td class="p-3.5 text-right whitespace-nowrap">
+                                                <form action="admin_document_actions.php" method="post" class="inline">
+                                                    <input type="hidden" name="id" value="<?= (int)$c['id'] ?>">
+                                                    <input type="hidden" name="show_on_home" value="<?= (int)!empty($c['show_on_home']) ?>">
+                                                    <input type="hidden" name="pin_to_top" value="<?= (int)!empty($c['pin_to_top']) ?>">
+                                                    <button type="submit" name="action" value="toggle_home" class="inline-flex items-center gap-1 px-3 py-1.5 <?= !empty($c['show_on_home']) ? 'bg-amber-500 text-gray-900' : 'bg-gray-200 text-gray-700' ?> font-bold rounded-xl text-xs hover:opacity-80">
+                                                        <i data-lucide="newspaper" class="w-3.5 h-3.5"></i> <?= !empty($c['show_on_home']) ? 'News On' : 'News Off' ?>
+                                                    </button>
+                                                </form>
+                                                <?php if (!empty($c['show_on_home'])): ?>
+                                                <form action="admin_document_actions.php" method="post" class="inline">
+                                                    <input type="hidden" name="id" value="<?= (int)$c['id'] ?>">
+                                                    <input type="hidden" name="show_on_home" value="1">
+                                                    <input type="hidden" name="pin_to_top" value="<?= (int)!empty($c['pin_to_top']) ?>">
+                                                    <button type="submit" name="action" value="toggle_pin" class="inline-flex items-center gap-1 px-3 py-1.5 <?= !empty($c['pin_to_top']) ? 'bg-brand-maroon text-white' : 'bg-gray-200 text-gray-700' ?> font-bold rounded-xl text-xs hover:opacity-80">
+                                                        <i data-lucide="pin" class="w-3.5 h-3.5"></i> <?= !empty($c['pin_to_top']) ? 'Pinned' : 'Pin Top' ?>
+                                                    </button>
+                                                </form>
+                                                <?php endif; ?>
                                                 <a href="<?= htmlspecialchars($c['file_path']) ?>" target="_blank"
                                                    class="inline-flex items-center gap-1 px-3.5 py-1.5 bg-gray-900 text-white font-bold rounded-xl text-xs hover:bg-gray-800 transition-colors">
                                                     <i data-lucide="download" class="w-3.5 h-3.5 text-amber-400"></i> Open File
@@ -2572,10 +2675,16 @@ if (!empty($_SESSION['admin_flash'])) {
                                                     </form>
 
                                                     <!-- Toggle Publish -->
-                                                    <form action="admin_reporting_actions.php" method="post" class="inline">
+                                                    <form action="admin_reporting_actions.php" method="post" class="inline" onsubmit="return confirmReportSmsPublish(this, <?= (int)$reportSmsRecipientCounts[(int)$rw['id']] ?>);">
                                                         <input type="hidden" name="action" value="toggle_window_published">
                                                         <input type="hidden" name="window_id" value="<?= (int)$rw['id'] ?>">
                                                         <input type="hidden" name="status" value="<?= !empty($rw['is_published']) ? 0 : 1 ?>">
+                                                        <?php if (empty($rw['is_published'])): ?>
+                                                            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                                                <input type="checkbox" name="send_sms" value="1" checked>
+                                                                SMS parents
+                                                            </label>
+                                                        <?php endif; ?>
                                                         <button type="submit" class="px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm border <?= !empty($rw['is_published']) ? 'bg-gray-100 text-gray-700 border-gray-300' : 'bg-blue-600 text-white border-blue-600 hover:bg-blue-700' ?>">
                                                             <?= !empty($rw['is_published']) ? 'Unpublish' : '📢 Publish' ?>
                                                         </button>
@@ -3207,6 +3316,14 @@ if (!empty($_SESSION['admin_flash'])) {
                         <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Document File (PDF / Word / Excel) <span class="text-amber-600">*</span></label>
                         <input type="file" name="doc_file" required accept=".pdf,.doc,.docx,.xls,.xlsx" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs">
                     </div>
+                    <label class="flex items-start gap-3 p-3 rounded-xl border border-gray-200 bg-gray-50 cursor-pointer">
+                        <input type="checkbox" name="show_on_home" value="1" class="mt-0.5">
+                        <span><span class="block text-sm font-bold text-gray-900">Show in Latest News</span><span class="block text-xs text-gray-500">Display this document on the public home page.</span></span>
+                    </label>
+                    <label class="flex items-start gap-3 p-3 rounded-xl border border-gray-200 bg-gray-50 cursor-pointer">
+                        <input type="checkbox" name="pin_to_top" value="1" class="mt-0.5">
+                        <span><span class="block text-sm font-bold text-gray-900">Pin to the top</span><span class="block text-xs text-gray-500">Keep this document first in Latest News.</span></span>
+                    </label>
                 </div>
                 <div class="px-6 py-4 border-t border-gray-100 bg-gray-50 flex-shrink-0 flex gap-3">
                     <button type="submit" class="flex-1 py-3 bg-gray-900 text-amber-400 font-extrabold rounded-xl hover:bg-gray-800 text-xs flex items-center justify-center gap-2 shadow">
@@ -5549,5 +5666,13 @@ if (!empty($_SESSION['admin_flash'])) {
         // ════════════════════════════════════════════════════════════════════════
     </script>
     <script src="js/session-timeout.js" data-logout-url="admin_logout.php" defer></script>
+<script>
+function confirmReportSmsPublish(form, recipientCount) {
+    const statusInput = form.querySelector('[name="status"]');
+    const sendSms = form.querySelector('[name="send_sms"]');
+    if (!statusInput || statusInput.value !== '1' || !sendSms || !sendSms.checked) return true;
+    return confirm('Publish this report and send SMS to ' + recipientCount.toLocaleString() + ' parent/guardian recipient(s)?');
+}
+</script>
 </body>
 </html>

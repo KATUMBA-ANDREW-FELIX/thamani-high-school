@@ -16,8 +16,11 @@ require_once __DIR__ . '/conn.php';
 
 $errors  = [];
 $success = false;
+$enrollmentsLocked = (thamani_get_setting($conn, 'enrollments_locked', '0') === '1');
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $enrollmentsLocked) {
+    $errors[] = 'Student enrollments are currently locked by the Administration. Please contact the Admissions Office.';
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // ---------- 1. Collect + trim inputs ----------
     $full_name             = trim($_POST['full_name']             ?? '');
@@ -344,6 +347,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // ---------- 5. Build flash messages ----------
 $flashHtml = '';
+
+if ($enrollmentsLocked && empty($errors)) {
+    $flashHtml = <<<HTML
+        <div class="mb-6 bg-amber-50 border border-amber-200 text-amber-900 px-5 py-4 rounded-xl flex items-start gap-3">
+            <div>
+                <p class="font-bold">Enrollments Currently Locked</p>
+                <p class="text-sm">New student enrollments are temporarily locked by the School Administration.</p>
+            </div>
+        </div>
+    HTML;
+}
 
 if (!empty($errors)) {
     $items = '';

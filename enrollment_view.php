@@ -9,15 +9,16 @@
  */
 
 require_once 'auth_admin.php'; // provides session start + helpers
+require_once 'conn.php';
 
-// Enrollment Registry is strictly restricted to Main Administrator only
-$isAdmin = !empty($_SESSION['admin_id']);
+$isAdmin = !empty($_SESSION['admin_id']) && ($_SESSION['admin_role'] ?? 'admin') !== 'bursar';
+$isDelegated = !$isAdmin && can_manage_enrollments($conn);
 
-if (!$isAdmin) {
+if (!$isAdmin && !$isDelegated) {
     if (!empty($_SESSION['teacher_id'])) {
         $_SESSION['teacher_flash'] = [
             'type' => 'error',
-            'message' => 'Access Denied: The Enrollment Registry can only be accessed by the Main Administrator.'
+            'message' => 'Access Denied: You have not been delegated enrollment control by the Administrator.'
         ];
         header('Location: teacher_dashboard.php');
     } else {
@@ -26,13 +27,10 @@ if (!$isAdmin) {
     exit;
 }
 
-$viewerName = $_SESSION['admin_name'] ?? 'System Administrator';
-$viewerRole = $isAdmin ? 'admin' : 'teacher';
+$viewerName = $isAdmin ? ($_SESSION['admin_name'] ?? 'System Administrator') : ($_SESSION['teacher_name'] ?? 'Delegated Staff');
+$viewerRole = $isAdmin ? 'admin' : 'delegated';
 $viewerId   = $isAdmin ? 'ADM' : ($_SESSION['teacher_staff_id'] ?? 'TCH');
-
-/** @var mysqli $conn */
-require_once 'conn.php';
-thamani_validate_authenticated_session($conn);
+$enrollmentsLocked = (thamani_get_setting($conn, 'enrollments_locked', '0') === '1');
 $systemStreamsList = get_system_streams($conn);
 
 // ---------- Filters ----------
@@ -437,8 +435,12 @@ $backLink = $isAdmin ? 'admin_dashboard.php' : 'teacher_dashboard.php';
             <!-- Modal Body -->
             <div id="modal-student-body" class="p-6 space-y-6 overflow-y-auto flex-grow min-h-0"></div>
 
-            <!-- Modal Footer: status buttons (admin only) -->
-            <?php if ($isAdmin): ?>
+            <!-- Modal Footer: status buttons (admin or delegated controller, when unlocked) -->
+            <?php if ($enrollmentsLocked): ?>
+            <div class="bg-red-50 border-t border-red-200 px-6 py-3 text-xs font-bold text-red-800 flex-shrink-0">
+                Administration enrollments are currently locked. Status changes are disabled until unlocked by the Administrator.
+            </div>
+            <?php elseif ($isAdmin || $isDelegated): ?>
             <div class="bg-gray-50 border-t border-gray-100 px-6 py-4 flex flex-wrap gap-2 justify-end flex-shrink-0">
                 <form method="post" action="enrollment_status_update.php" class="inline">
                     <input type="hidden" name="student_id" id="status-student-id" value="">

@@ -13,6 +13,7 @@
 session_start();
 require_once __DIR__ . '/conn.php';
 require_once __DIR__ . '/auth_session.php';
+require_once __DIR__ . '/auth_admin.php';
 $conn = $GLOBALS['conn'];
 
 if (thamani_session_account()) {
@@ -68,9 +69,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $authenticated = false;
 
         // ----------------------------------------------------
-        // STEP 1: Check Administrators Table
+        // STEP 1: Check Administrators / Sub-Admin / Bursar Table
         // ----------------------------------------------------
-        $sqlAdmin = "SELECT id, admin_id, full_name, email, password_hash, must_change_password, is_active FROM admins WHERE admin_id = ? OR email = ? LIMIT 1";
+        thamani_ensure_admin_rbac_columns($conn);
+        $sqlAdmin = "SELECT id, admin_id, full_name, email, role, permissions_json, password_hash, must_change_password, is_active FROM admins WHERE admin_id = ? OR email = ? LIMIT 1";
         $stmtAdmin = thamani_db_prepare($conn, $sqlAdmin);
         if ($stmtAdmin) {
             thamani_db_stmt_bind_param($stmtAdmin, "ss", $identifier, $identifier);
@@ -89,6 +91,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['admin_code']             = $admin['admin_id'];
                 $_SESSION['admin_name']             = $admin['full_name'];
                 $_SESSION['admin_email']            = $admin['email'];
+                $_SESSION['admin_role']             = !empty($admin['role']) ? strtolower(trim((string)$admin['role'])) : 'admin';
+                $decodedPerms = json_decode((string)($admin['permissions_json'] ?? '[]'), true);
+                $_SESSION['admin_permissions']      = is_array($decodedPerms) ? array_values(array_filter($decodedPerms, 'is_string')) : [];
                 $_SESSION['must_change_password']   = (int)$admin['must_change_password'];
                 $_SESSION['admin_logged_in_at']     = time();
 
@@ -103,7 +108,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     error_log('[Admin Login Timestamp Prepare] ' . thamani_db_error($conn));
                 }
 
-                header('Location: admin_dashboard.php');
+                $targetDash = 'admin_dashboard.php';
+                if ($_SESSION['admin_role'] === 'bursar' || ($_SESSION['admin_role'] === 'subadmin' && $_SESSION['admin_permissions'] === ['fees'])) {
+                    $targetDash = 'fees_status.php';
+                }
+                header('Location: ' . $targetDash);
                 exit;
                 }
             }

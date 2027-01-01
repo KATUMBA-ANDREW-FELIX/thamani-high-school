@@ -8,11 +8,15 @@
  */
 
 require_once 'auth_admin.php';
-require_admin_login();
 
 /** @var mysqli $conn */
 require_once __DIR__ . '/conn.php';
 require_once __DIR__ . '/auth_student.php';
+
+if (!can_manage_enrollments($conn)) {
+    header('Location: login.php');
+    exit;
+}
 
 // ---------- Only accept POST ----------
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -26,10 +30,10 @@ $stream = trim($_POST['stream'] ?? '');
 
 $allowedStatuses = ['Pending', 'Enrolled', 'Rejected'];
 
-$rawRedirect = $_POST['redirect_to'] ?? 'admin_dashboard.php?tab=tab-admin-enrollment#tab-admin-enrollment';
+$rawRedirect = $_POST['redirect_to'] ?? (!empty($_SESSION['admin_id']) ? 'admin_dashboard.php?tab=tab-admin-enrollment#tab-admin-enrollment' : 'enrollment_view.php');
 $baseTarget  = explode('#', explode('?', $rawRedirect)[0])[0];
 if (!in_array($baseTarget, ['admin_dashboard.php', 'enrollment_view.php'], true)) {
-    $redirectTo = 'admin_dashboard.php?tab=tab-admin-enrollment#tab-admin-enrollment';
+    $redirectTo = !empty($_SESSION['admin_id']) ? 'admin_dashboard.php?tab=tab-admin-enrollment#tab-admin-enrollment' : 'enrollment_view.php';
 } else {
     $redirectTo = ($rawRedirect === 'admin_dashboard.php') ? 'admin_dashboard.php?tab=tab-admin-enrollment#tab-admin-enrollment' : $rawRedirect;
 }
@@ -41,6 +45,10 @@ $setFlash = function($type, $msg) use ($redirectTo) {
     header('Location: ' . $redirectTo);
     exit;
 };
+
+if (thamani_get_setting($conn, 'enrollments_locked', '0') === '1') {
+    $setFlash('error', 'Administration enrollments are currently locked. Unlock them before making changes.');
+}
 
 // ---------- Validate input ----------
 if ($studentId <= 0) {
