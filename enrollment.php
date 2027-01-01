@@ -14,12 +14,23 @@ session_start();
 /** @var mysqli $conn */
 define('THAMANI_SKIP_SCHEMA_INIT', true);
 require_once __DIR__ . '/conn.php';
+require_once __DIR__ . '/sms_helper.php';
+require_once __DIR__ . '/bitlink_pay_helper.php';
+
+set_time_limit(60);
 
 $errors  = [];
 $success = false;
+$applicationReference = '';
 $paymentProofPath = null;
 $paymentProofStoredFile = null;
 $enrollmentsLocked = (thamani_get_setting($conn, 'enrollments_locked', '0') === '1');
+
+if (!thamani_db_column_exists($conn, 'students', 'application_reference')) {
+    if (!thamani_db_query($conn, "ALTER TABLE students ADD COLUMN application_reference " . ($conn->driver === 'pgsql' ? 'VARCHAR(100)' : 'TEXT'))) {
+        error_log('[Enrollment Application Reference] Could not add the application_reference column.');
+    }
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $enrollmentsLocked) {
     $errors[] = 'Student enrollments are currently locked by the Administration. Please contact the Admissions Office.';
@@ -359,6 +370,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $enrollmentsLocked) {
                         }
                     }
                     if ($newStudentId > 0) {
+                        $applicationReference = 'THA-' . date('Y') . '-' . str_pad((string)$newStudentId, 6, '0', STR_PAD_LEFT);
+                        $refUpdate = thamani_db_prepare($conn, "UPDATE students SET application_reference = ? WHERE id = ?");
+                        if ($refUpdate) {
+                            thamani_db_stmt_bind_param($refUpdate, "si", $applicationReference, $newStudentId);
+                            if (!thamani_db_stmt_execute($refUpdate)) {
+                                error_log('[Enrollment Application Reference Update] ' . thamani_db_stmt_error($refUpdate));
+                            }
+                            thamani_db_stmt_close($refUpdate);
+                        }
+
                         $generatedPayCode = generate_student_pay_code($conn, $newStudentId, $class_level, $stream, date('Y-m-d'));
                         $updPc = thamani_db_prepare($conn, "UPDATE students SET pay_code = ? WHERE id = ?");
                         if ($updPc) {
@@ -377,6 +398,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $enrollmentsLocked) {
                             thamani_db_stmt_bind_param($insFee, "isdds", $newStudentId, $class_level, $defClassFee, $defClassFee, $generatedPayCode);
                             thamani_db_stmt_execute($insFee);
                             thamani_db_stmt_close($insFee);
+                        }
+
+                        $smsCreds = get_egosms_credentials($conn);
+                        $smsMessage = "Thamani High School: Application {$applicationReference} received for {$full_name}. "
+                            . "Keep this reference and use it with your parent/guardian phone number to track your application.";
+                        $smsResult = egosms_send(
+                            $guardian_phone,
+                            $smsMessage,
+                            $smsCreds['username'],
+                            $smsCreds['password']
+                        );
+                        if (!$smsResult['success']) {
+                            error_log('[Enrollment Confirmation SMS] ' . ($smsResult['error'] ?: 'SMS send failed.'));
+                        }
+
+                        if ($guardian_email !== '') {
+                            $emailSubject = "Thamani High School application {$applicationReference}";
+                            $emailPlain = "Dear {$guardian_name},\n\n"
+                                . "Your application for {$full_name} was received successfully.\n"
+                                . "Application reference: {$applicationReference}\n\n"
+                                . "Use this reference together with the parent/guardian phone number to track the application.\n\n"
+                                . "Thamani High School";
+                            $emailHtml = '<p>Dear ' . htmlspecialchars($guardian_name, ENT_QUOTES, 'UTF-8') . ',</p>'
+                                . '<p>Your application for ' . htmlspecialchars($full_name, ENT_QUOTES, 'UTF-8') . ' was received successfully.</p>'
+                                . '<p><strong>Application reference:</strong> ' . htmlspecialchars($applicationReference, ENT_QUOTES, 'UTF-8') . '</p>'
+                                . '<p>Use this reference together with the parent/guardian phone number to track the application.</p>'
+                                . '<p>Thamani High School</p>';
+                            if (!bitlink_pay_send_email(
+                                $guardian_email,
+                                $guardian_name,
+                                $emailSubject,
+                                $emailPlain,
+                                $emailHtml,
+                                'tech@steimacademyug.com',
+                                'Thamani High School'
+                            )) {
+                                error_log('[Enrollment Confirmation Email] Brevo/native email send failed.');
+                            }
                         }
                     }
                     $success = true;
@@ -427,12 +486,14 @@ if (!empty($errors)) {
 }
 
 if ($success) {
+    $safeApplicationReference = htmlspecialchars($applicationReference, ENT_QUOTES, 'UTF-8');
     $flashHtml = <<<HTML
         <div class="mb-6 bg-green-50 border border-green-200 text-green-800 px-5 py-4 rounded-xl flex items-start gap-3">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 flex-shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
             <div>
                 <p class="font-bold">Application submitted successfully!</p>
                 <p class="text-sm">Your enrollment application has been received and is pending review. The Admissions Office will contact you shortly.</p>
+                <p class="text-sm mt-2">Application reference: <strong class="font-mono">{$safeApplicationReference}</strong></p>
             </div>
         </div>
     HTML;

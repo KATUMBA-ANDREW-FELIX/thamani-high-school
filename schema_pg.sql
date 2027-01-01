@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS students (
     medical_doc_path TEXT,
     proof_of_payment_path TEXT,
     profile_image_path TEXT,
+    application_reference VARCHAR(100),
     pay_code VARCHAR(100),
     status VARCHAR(50) DEFAULT 'Pending',
     password_hash VARCHAR(255),

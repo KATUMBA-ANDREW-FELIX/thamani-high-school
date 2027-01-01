@@ -217,6 +217,7 @@ if (!class_exists('ThamaniPolyfillConn')) {
                         medical_doc_path TEXT,
                         proof_of_payment_path TEXT,
                         profile_image_path TEXT,
+                        application_reference TEXT,
                         status TEXT DEFAULT 'Pending',
                         password_hash TEXT,
                         must_change_password INTEGER DEFAULT 1,
