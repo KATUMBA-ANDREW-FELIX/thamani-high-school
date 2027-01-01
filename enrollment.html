@@ -21,12 +21,12 @@
             display: flex; align-items: center; gap: .5rem;
             font-size: 1.125rem; font-weight: 700; color: #1F2937;
             padding-bottom: .75rem; margin-bottom: 1.25rem;
-            border-bottom: 2px solid #E8F5E9;
+            border-bottom: 2px solid #E8E2D6;
         }
         .section-title .badge {
             display: inline-flex; align-items: center; justify-content: center;
             width: 1.75rem; height: 1.75rem; border-radius: 9999px;
-            background: #1A472A; color: #fff; font-size: .75rem; font-weight: 700;
+            background: #B8860B; color: #fff; font-size: .75rem; font-weight: 700;
         }
     </style>
 </head>
@@ -48,10 +48,10 @@
     </script>
 
     <!-- Top Announcement Bar -->
-    <div class="bg-brand-maroon text-white text-xs py-2 px-4 text-center font-medium">
+    <div class="bg-brand-green text-white text-xs py-2 px-4 text-center font-medium">
         <div class="max-w-7xl mx-auto w-full flex justify-between items-center">
             <span>📍 THAMANI HIGH SCHOOL - Kakiri Main Campus, Wakiso District, Uganda</span>
-            <span class="hidden sm:inline">📞 Enquiries: 0782 690 261 | ✉️ support@thamanihighschool.org</span>
+            <span class="hidden sm:inline">📞 Admissions enquiries: +256 782 690 261 | ✉️ admissions@thamanihighschool.org</span>
             <span class="bg-brand-gold text-brand-green px-2.5 py-0.5 rounded font-bold uppercase tracking-wider text-[10px]">Term III 2026 Active</span>
         </div>
     </div>
@@ -65,7 +65,7 @@
                         <img class="h-9 sm:h-12 w-auto shrink-0 transition-transform hover:scale-105" src="thamani-logo.png" alt="Thamani High School Logo" onerror="this.src='favicon.svg'">
                         <div class="flex flex-col min-w-0">
                             <span class="text-base sm:text-xl lg:text-2xl font-black tracking-tight text-brand-green truncate leading-tight">Thamani High School</span>
-                            <span class="text-[9px] sm:text-[10px] font-semibold text-brand-maroon tracking-widest uppercase truncate">Kakiri - Uganda</span>
+                            <span class="text-[9px] sm:text-[10px] font-semibold text-gray-600 tracking-widest uppercase truncate">Kakiri - Uganda</span>
                         </div>
                     </a>
                 </div>
@@ -109,9 +109,50 @@
 
             <!-- Header -->
             <div class="mb-10 text-center">
-                <span class="inline-block px-4 py-1.5 rounded-full bg-brand-lightGreen text-brand-green font-bold text-xs uppercase tracking-wider mb-4">Admissions 2026</span>
+                <span class="inline-block px-4 py-1.5 rounded-full bg-brand-lightGreen text-brand-green font-bold text-xs uppercase tracking-wider mb-4">Admissions Information</span>
                 <h1 class="text-4xl font-bold text-brand-green">Student Enrollment Form</h1>
                 <p class="text-gray-600 text-lg mt-3 max-w-2xl mx-auto">Fill in the details below to apply for admission to Thamani High School. Fields marked with <span class="text-brand-maroon font-bold">*</span> are required.</p>
+            </div>
+
+            <section class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-8 mb-6" aria-labelledby="school-profile-heading">
+                <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
+                    <img src="thamani-logo.png" alt="Thamani High School crest" class="w-20 h-20 object-contain" onerror="this.src='favicon.svg'">
+                    <div>
+                        <h2 id="school-profile-heading" class="text-2xl sm:text-3xl font-bold text-gray-900">THAMANI HIGH SCHOOL, KAKIRI</h2>
+                        <p class="font-semibold italic text-amber-700 mt-1">Crown with Excellence</p>
+                    </div>
+                </div>
+                <div class="grid md:grid-cols-3 gap-5 mt-6 pt-6 border-t border-gray-200">
+                    <div>
+                        <h3 class="font-bold text-gray-900 mb-1">Vision</h3>
+                        <p class="text-sm text-gray-600 leading-relaxed">To be a premier centre of learning that nurtures Godliness, Excellence, Character, and Skills for a transformative future.</p>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-gray-900 mb-1">Mission</h3>
+                        <p class="text-sm text-gray-600 leading-relaxed">To raise Godly, excellent, and skilled learners of strong character.</p>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-gray-900 mb-1">Core Values (GECS)</h3>
+                        <p class="text-sm text-gray-600 leading-relaxed">Godliness · Excellence · Character · Skills</p>
+                    </div>
+                </div>
+            </section>
+
+            <div class="grid md:grid-cols-2 gap-6 mb-8">
+                <section class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden" aria-labelledby="admission-information-heading">
+                    <h2 id="admission-information-heading" class="bg-brand-green text-white border-l-4 border-brand-gold px-5 py-3 font-bold">Admission Information</h2>
+                    <div class="p-5 space-y-3 text-sm text-gray-700">
+                        <p><strong>Classes offered:</strong> S.1, S.2, S.3 and S.5</p>
+                        <p><strong>Application fee:</strong> UGX 50,000 (non-refundable), subject to school verification.</p>
+                        <p class="bg-amber-50 border-l-4 border-brand-gold rounded-md p-4 leading-relaxed">Obtain payment instructions directly from the school through verified official channels. Do not send money to the admissions enquiry number.</p>
+                    </div>
+                </section>
+                <section class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden" aria-labelledby="applicant-instructions-heading">
+                    <h2 id="applicant-instructions-heading" class="bg-brand-green text-white border-l-4 border-brand-gold px-5 py-3 font-bold">Instructions to Applicants</h2>
+                    <div class="p-5 text-sm text-gray-700 leading-relaxed">
+                        <p>Please provide accurate information and attach the required supporting documents before submission. Incomplete applications may delay processing. Original documents must be presented for verification before final admission is confirmed.</p>
+                    </div>
+                </section>
             </div>
 
             <!-- FLASH MESSAGES (injected by enrollment.php) -->
@@ -217,7 +258,7 @@
                                 <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Class Applying For <span class="text-brand-maroon">*</span></label>
                                 <select name="class_level" required class="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-brand-green focus:outline-none">
                                     <option value="">— Select Class —</option>
-                                    <?php foreach (['Senior 1','Senior 2','Senior 3','Senior 4','Senior 5','Senior 6'] as $c): ?>
+                                    <?php foreach (['Senior 1','Senior 2','Senior 3','Senior 5'] as $c): ?>
                                         <option value="<?= $c ?>" <?= (($_POST['class_level'] ?? '') === $c) ? 'selected' : '' ?>><?= $c ?></option>
                                     <?php endforeach; ?>
                                 </select>
@@ -365,7 +406,7 @@
                 <i data-lucide="info" class="w-5 h-5 text-brand-gold flex-shrink-0 mt-0.5"></i>
                 <div class="text-xs text-gray-600 leading-relaxed">
                     <p class="font-bold text-brand-green mb-1">Need help with your application?</p>
-                    <p>Contact the Admissions Office on <span class="font-semibold text-brand-maroon">0782 690 261</span> or email <span class="font-semibold text-brand-maroon">support@thamanihighschool.org</span>.</p>
+                    <p>Admissions enquiries only: <a href="tel:+256782690261" class="font-semibold text-gray-900 underline">+256 782 690 261</a> or <a href="mailto:admissions@thamanihighschool.org" class="font-semibold text-gray-900 underline">admissions@thamanihighschool.org</a>. This number is not for mobile-money payments.</p>
                 </div>
             </div>
 
@@ -404,7 +445,7 @@
                     <ul class="space-y-4 text-gray-300 text-sm">
                         <li class="flex items-start gap-3"><i data-lucide="map-pin" class="w-5 h-5 text-brand-gold shrink-0"></i><span>P.O. Box 212718, GPO Kampala, Uganda. Block 191, Plot 19/1083 Kiterede, Kakiri Town Council, Busiro North, Wakiso District, Uganda.</span></li>
                         <li class="flex items-center gap-3"><i data-lucide="phone" class="w-5 h-5 text-brand-gold"></i><a href="tel:+256782690261">0782 690 261</a></li>
-                        <li class="flex items-center gap-3"><i data-lucide="mail" class="w-5 h-5 text-brand-gold"></i><a href="mailto:support@thamanihighschool.org">support@thamanihighschool.org</a></li>
+                        <li class="flex items-center gap-3"><i data-lucide="mail" class="w-5 h-5 text-brand-gold"></i><a href="mailto:admissions@thamanihighschool.org">admissions@thamanihighschool.org</a></li>
                     </ul>
                 </div>
             </div>

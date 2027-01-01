@@ -43,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $enrollmentsLocked) {
     $declaration           = isset($_POST['declaration']) ? 1 : 0;
 
     // ---------- 2. Allowed values (server-side whitelist) ----------
-    $allowedClasses = ['Senior 1','Senior 2','Senior 3','Senior 4','Senior 5','Senior 6'];
+    $allowedClasses = ['Senior 1','Senior 2','Senior 3','Senior 5'];
     $allowedGenders = ['Male','Female'];
     $allowedRels    = ['Father','Mother','Uncle','Aunt','Sibling','Guardian','Other'];
 

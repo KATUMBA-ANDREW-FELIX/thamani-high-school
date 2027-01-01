@@ -310,8 +310,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <!-- Top Announcement Bar -->
     <div class="bg-brand-maroon text-white text-xs py-2 px-3 sm:px-4 text-center font-medium">
         <div class="max-w-7xl mx-auto w-full flex justify-between items-center gap-2">
-            <span class="truncate max-w-[210px] sm:max-w-none text-[11px] sm:text-xs">📍 Kakiri Main Campus, Wakiso</span>
-            <span class="hidden md:inline text-xs">📞 Enquiries: +256 414 123 456 | ✉️ info@thamani.ac.ug</span>
+            <span class="truncate max-w-[210px] sm:max-w-none text-[11px] sm:text-xs">📍 P.O. Box 212718, GPO Kampala | Kakiri, Wakiso District</span>
+            <span class="hidden md:inline text-xs">📞 Admissions: +256 782 690 261 | ✉️ admissions@thamanihighschool.org</span>
             <span class="bg-brand-gold text-brand-green px-2 py-0.5 rounded font-extrabold uppercase tracking-wider text-[10px] shrink-0 whitespace-nowrap">Unified Portal Login</span>
         </div>
     </div>
