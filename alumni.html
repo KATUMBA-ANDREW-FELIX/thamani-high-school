@@ -15,13 +15,13 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         :root {
-            --green-900: #1f2937;
-            --green-800: #800000;
-            --green-700: #991b1b;
-            --green-100: #f3f4f6;
-            --gold-600: #b08d1f;
-            --gold-500: #C9A227;
-            --gold-100: #f6efd9;
+            --green-900: #282622;
+            --green-800: #3b362e;
+            --green-700: #75684f;
+            --green-100: #f1eee8;
+            --gold-600: #8a7146;
+            --gold-500: #b49a68;
+            --gold-100: #f5f0e5;
             --ink: #1b1f1c;
             --body: #4a524c;
             --muted: #7a827c;
@@ -89,8 +89,8 @@
         /* Hero */
         .hero { position: relative; background: var(--green-800); color: rgba(255,255,255,.82); overflow: hidden; }
         .hero::before { content: ""; position: absolute; inset: 0; background:
-            radial-gradient(900px 420px at 85% -10%, rgba(201,162,39,.20), transparent 60%),
-            linear-gradient(180deg, rgba(13,38,23,0) 0%, rgba(13,38,23,.55) 100%); }
+            radial-gradient(900px 420px at 85% -10%, rgba(180,154,104,.20), transparent 60%),
+            linear-gradient(180deg, rgba(40,38,34,0) 0%, rgba(40,38,34,.55) 100%); }
         .hero::after { content: ""; position: absolute; inset: 0; opacity: .06; background-image: linear-gradient(rgba(255,255,255,1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,1) 1px, transparent 1px); background-size: 56px 56px; mask-image: linear-gradient(180deg, #000 0%, transparent 85%); -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 85%); }
         .hero .container { position: relative; z-index: 1; padding-top: 110px; padding-bottom: 72px; }
         .hero .eyebrow { color: var(--gold-500); }
@@ -141,7 +141,7 @@
         .leader { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 30px 24px; text-align: center; position: relative; transition: box-shadow .25s, transform .25s; }
         .leader:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
         .org-row--4 .leader::before { content: ""; position: absolute; top: -41px; left: 50%; width: 1px; height: 40px; background: var(--line); }
-        .leader--primary { border-color: rgba(201,162,39,.55); box-shadow: 0 0 0 4px var(--gold-100); }
+        .leader--primary { border-color: rgba(180,154,104,.55); box-shadow: 0 0 0 4px var(--gold-100); }
         .avatar { width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 18px; display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--green-800); background: var(--green-100); border: 2px solid var(--white); box-shadow: 0 0 0 1px var(--line); }
         .leader--primary .avatar { background: var(--green-800); color: var(--gold-500); }
         .leader-role { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-600); }
@@ -183,7 +183,7 @@
 
         /* Registration */
         .register { background: var(--green-800); position: relative; overflow: hidden; }
-        .register::before { content: ""; position: absolute; inset: 0; background: radial-gradient(700px 380px at 0% 100%, rgba(201,162,39,.16), transparent 60%); }
+        .register::before { content: ""; position: absolute; inset: 0; background: radial-gradient(700px 380px at 0% 100%, rgba(180,154,104,.16), transparent 60%); }
         .register .container { position: relative; z-index: 1; }
         .register-grid { display: grid; grid-template-columns: 5fr 7fr; gap: 72px; align-items: start; }
         .register-info { color: rgba(255,255,255,.78); padding-top: 12px; }
@@ -206,7 +206,7 @@
         .field label .opt { font-weight: 400; color: var(--muted); margin-left: 4px; }
         .field input { width: 100%; padding: 13px 15px; font: inherit; font-size: 15px; color: var(--ink); background: var(--white); border: 1px solid #d6d4cc; border-radius: 10px; transition: border-color .2s, box-shadow .2s; }
         .field input::placeholder { color: #a9aea9; }
-        .field input:focus { outline: none; border-color: var(--green-700); box-shadow: 0 0 0 4px rgba(128,0,0,.12); }
+        .field input:focus { outline: none; border-color: var(--green-700); box-shadow: 0 0 0 4px rgba(117,104,79,.14); }
         .form-note { display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; font-size: 12.5px; color: var(--muted); }
         .form-note svg { width: 15px; height: 15px; flex-shrink: 0; margin-top: 2px; color: var(--green-700); }
         .flash-wrap { margin-bottom: 32px; }
@@ -318,7 +318,7 @@
             <a href="about.php">About Us</a>
             <?php if (!empty($viewerName)): ?>
                 <a href="<?= $backLink ?>" style="color:var(--green-700); font-weight:600;">Back to Dashboard (<?= htmlspecialchars($viewerName) ?>)</a>
-                <a href="<?= $logoutLink ?>" style="color:#800000; font-weight:600;">Logout</a>
+                <a href="<?= $logoutLink ?>" style="color:var(--green-700); font-weight:600;">Logout</a>
             <?php else: ?>
                 <a href="login.php" style="color:var(--green-700); font-weight:600;">Portal Login</a>
             <?php endif; ?>
