@@ -1420,9 +1420,9 @@ if (!empty($_SESSION['admin_flash'])) {
                                             <td class="p-3">
                                                 <div class="flex items-center gap-3">
                                                     <?php if (!empty($profileStudent['profile_image_path'])): ?>
-                                                        <img src="<?= htmlspecialchars((string)$profileStudent['profile_image_path']) ?>" alt="Profile of <?= htmlspecialchars((string)$profileStudent['full_name']) ?>" class="h-14 w-14 rounded-full object-cover border border-gray-200">
+                                                        <img src="<?= htmlspecialchars((string)$profileStudent['profile_image_path']) ?>" alt="Profile of <?= htmlspecialchars((string)$profileStudent['full_name']) ?>" class="student-profile-avatar rounded-full object-cover border border-gray-200" style="width:56px;height:56px;max-width:56px;max-height:56px;object-fit:cover;">
                                                     <?php else: ?>
-                                                        <div class="h-14 w-14 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center"><i data-lucide="user-round" class="w-6 h-6"></i></div>
+                                                        <div class="student-profile-avatar rounded-full bg-gray-100 text-gray-400 flex items-center justify-center" style="width:56px;height:56px;max-width:56px;max-height:56px;"><i data-lucide="user-round" class="w-6 h-6"></i></div>
                                                     <?php endif; ?>
                                                     <form action="admin_upload_student_profile.php" method="post" enctype="multipart/form-data" class="student-profile-picture-form flex flex-col gap-2">
                                                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($studentProfilesCsrfToken, ENT_QUOTES, 'UTF-8') ?>">

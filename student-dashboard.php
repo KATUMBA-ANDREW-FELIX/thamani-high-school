@@ -1250,7 +1250,7 @@ function formatSize($bytes) {
             <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-gray-100">
                 <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5 border-b border-gray-100 pb-6">
                     <?php if (!empty($studentProfile['profile_image_path'])): ?>
-                        <img src="<?= htmlspecialchars((string)$studentProfile['profile_image_path']) ?>" alt="Your profile picture" class="h-28 w-28 rounded-full object-cover border-4 border-brand-lightGreen shadow-sm">
+                        <img src="<?= htmlspecialchars((string)$studentProfile['profile_image_path']) ?>" alt="Your profile picture" class="rounded-full object-cover border-4 border-brand-lightGreen shadow-sm" style="width:112px;height:112px;max-width:112px;max-height:112px;object-fit:cover;">
                     <?php else: ?>
                         <div class="h-28 w-28 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center border-4 border-brand-lightGreen"><i data-lucide="user-round" class="w-12 h-12"></i></div>
                     <?php endif; ?>
