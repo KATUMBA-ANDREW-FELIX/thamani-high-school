@@ -918,16 +918,7 @@ if (!class_exists('ThamaniPolyfillConn')) {
                 }
             } catch (Exception $e) {}
 
-            // Seed default duty roster rows if empty
-            try {
-                $stmtRoster = $this->pdo->query("SELECT COUNT(*) FROM teacher_duty_rosters");
-                if ($stmtRoster && $stmtRoster->fetchColumn() == 0) {
-                    $insRoster = $this->pdo->prepare("INSERT INTO teacher_duty_rosters (week_title, senior_duty_teacher, assistant_duty_teacher, primary_focus_area, notes, created_by_role) VALUES (?, ?, ?, ?, ?, 'admin')");
-                    $insRoster->execute(['Week 1 (Sept 15 - Sept 21)', 'Mr. Mukasa Denis (Physics Dept)', 'Ms. Namatovu Sarah (English Dept)', 'Dining Hall & Evening Prep Supervision', 'Ensure strict timekeeping during meals and evening preps.']);
-                    $insRoster->execute(['Week 2 (Sept 22 - Sept 28)', 'Mr. Okello Patrick (Math Dept)', 'Mrs. Akello Grace (Chemistry Dept)', 'Campus Cleanliness & Assembly Rollcall', 'Inspect dormitory sanitation daily before morning assembly.']);
-                    $insRoster->execute(['Week 3 (Sept 29 - Oct 5)', 'Dr. Kiggundu John (Biology Dept)', 'Ms. Atuhaire Brenda (History Dept)', 'Library Silence & Dormitory Lights Out', 'Ensure all students are in dorms by 9:30 PM.']);
-                }
-            } catch (Exception $e) {}
+            // Duty roster records are user-managed. Do not reseed deleted rows on page load.
         }
 
         public function prepare($sql) {
