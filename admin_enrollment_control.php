@@ -25,10 +25,14 @@ $action = trim((string)($_POST['action'] ?? ''));
 
 if ($action === 'toggle_lock') {
     $lockVal = ((string)($_POST['lock'] ?? '0') === '1') ? '1' : '0';
-    thamani_set_setting($GLOBALS['conn'], 'enrollments_locked', $lockVal);
+    $saved = thamani_set_setting($GLOBALS['conn'], 'enrollments_locked', $lockVal);
     $label = $lockVal === '1' ? 'Locked administration enrollments' : 'Unlocked administration enrollments';
-    thamani_audit_admin_action($GLOBALS['conn'], $label);
-    $_SESSION['admin_flash'] = ['type' => 'success', 'message' => $label . '.'];
+    if ($saved) {
+        thamani_audit_admin_action($GLOBALS['conn'], $label);
+        $_SESSION['admin_flash'] = ['type' => 'success', 'message' => $label . '.'];
+    } else {
+        $_SESSION['admin_flash'] = ['type' => 'error', 'message' => 'Could not update the enrollment lock setting. Please try again.'];
+    }
 } elseif ($action === 'set_delegation') {
     $teacherId = (int)($_POST['teacher_id'] ?? 0);
     $grant = ((string)($_POST['grant'] ?? '0') === '1') ? 1 : 0;
