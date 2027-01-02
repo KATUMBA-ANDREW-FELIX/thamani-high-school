@@ -105,8 +105,8 @@ if (!function_exists('bitlink_pay_get_wallet_balance')) {
     function bitlink_pay_get_wallet_balance($db): int {
         $raw = thamani_get_setting($db, 'sms_credit_balance', '');
         if ($raw === '') {
-            thamani_set_setting($db, 'sms_credit_balance', '0');
-            return 0;
+            thamani_set_setting($db, 'sms_credit_balance', '20');
+            return 20;
         }
         return max(0, (int)$raw);
     }

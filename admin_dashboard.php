@@ -923,7 +923,7 @@ if (!empty($_SESSION['admin_flash'])) {
                         <div class="rounded-xl border-2 border-orange-500 bg-orange-50 px-4 py-2 flex items-center gap-2 tabular-nums" aria-live="polite">
                             <i data-lucide="message-circle" class="w-5 h-5 text-orange-600"></i>
                             <span class="text-xs font-black uppercase tracking-wide text-orange-950">SMS Balance</span>
-                            <strong id="sms-dash-wallet-balance" class="text-xl leading-none font-black text-orange-600">30</strong>
+                            <strong id="sms-dash-wallet-balance" class="text-xl leading-none font-black text-orange-600">20</strong>
                             <span class="text-xs font-bold text-orange-950">credits</span>
                             <span class="text-[11px] font-semibold text-orange-900">(1 credit = up to 160 characters; 161–320 = 2 credits)</span>
                         </div>
