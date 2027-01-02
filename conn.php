@@ -203,6 +203,8 @@ if (!class_exists('ThamaniPolyfillConn')) {
                         previous_school TEXT,
                         class_level TEXT,
                         stream TEXT,
+                        optional_subject TEXT,
+                        desired_combination TEXT,
                         guardian_name TEXT,
                         guardian_relationship TEXT,
                         guardian_phone TEXT,
@@ -338,6 +340,16 @@ if (!class_exists('ThamaniPolyfillConn')) {
                         show_on_home INTEGER DEFAULT 0,
                         pin_to_top INTEGER DEFAULT 0,
                         uploaded_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                    );
+
+                    CREATE TABLE IF NOT EXISTS home_articles (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        title TEXT NOT NULL,
+                        content TEXT NOT NULL,
+                        image_path TEXT,
+                        created_by INTEGER,
+                        is_published INTEGER DEFAULT 1,
+                        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
                     );
 
                     CREATE TABLE IF NOT EXISTS calendar_events (
@@ -767,6 +779,23 @@ if (!class_exists('ThamaniPolyfillConn')) {
                 try { $this->pdo->exec("ALTER TABLE students ADD COLUMN IF NOT EXISTS proof_of_payment_path TEXT"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE students ADD COLUMN IF NOT EXISTS profile_image_path TEXT"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE students ADD COLUMN IF NOT EXISTS pay_code VARCHAR(100)"); } catch (Exception $e) {}
+                try { $this->pdo->exec("ALTER TABLE students ADD COLUMN IF NOT EXISTS optional_subject TEXT"); } catch (Exception $e) {}
+                try { $this->pdo->exec("ALTER TABLE students ADD COLUMN IF NOT EXISTS desired_combination TEXT"); } catch (Exception $e) {}
+                try {
+                    $this->pdo->exec("
+                        CREATE TABLE IF NOT EXISTS home_articles (
+                            id SERIAL PRIMARY KEY,
+                            title VARCHAR(255) NOT NULL,
+                            content TEXT NOT NULL,
+                            image_path TEXT,
+                            created_by INT,
+                            is_published INT DEFAULT 1,
+                            created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+                        )
+                    ");
+                } catch (Exception $e) {
+                    error_log('[ThamaniPolyfillConn] Home articles schema init warning: ' . $e->getMessage());
+                }
                 try {
                     $this->pdo->exec("
                         CREATE TABLE IF NOT EXISTS teacher_personal_schedules (
@@ -901,6 +930,8 @@ if (!class_exists('ThamaniPolyfillConn')) {
                 try { $this->pdo->exec("ALTER TABLE students ADD COLUMN medical_doc_path TEXT"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE students ADD COLUMN proof_of_payment_path TEXT"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE students ADD COLUMN profile_image_path TEXT"); } catch (Exception $e) {}
+                try { $this->pdo->exec("ALTER TABLE students ADD COLUMN optional_subject TEXT"); } catch (Exception $e) {}
+                try { $this->pdo->exec("ALTER TABLE students ADD COLUMN desired_combination TEXT"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE student_marks ADD COLUMN stream TEXT DEFAULT 'Stream A'"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE student_marks ADD COLUMN window_id INTEGER DEFAULT 0"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE student_marks ADD COLUMN assessment_type TEXT DEFAULT 'EOT'"); } catch (Exception $e) {}
@@ -914,6 +945,21 @@ if (!class_exists('ThamaniPolyfillConn')) {
                 try { $this->pdo->exec("ALTER TABLE teachers ADD COLUMN can_send_sms INTEGER DEFAULT 0"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE teachers ADD COLUMN phone TEXT"); } catch (Exception $e) {}
                 try { $this->pdo->exec("ALTER TABLE teachers ADD COLUMN last_login DATETIME"); } catch (Exception $e) {}
+                try {
+                    $this->pdo->exec("
+                        CREATE TABLE IF NOT EXISTS home_articles (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            title TEXT NOT NULL,
+                            content TEXT NOT NULL,
+                            image_path TEXT,
+                            created_by INTEGER,
+                            is_published INTEGER DEFAULT 1,
+                            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                        )
+                    ");
+                } catch (Exception $e) {
+                    error_log('[ThamaniPolyfillConn] Home articles schema init warning: ' . $e->getMessage());
+                }
             }
 
             // Ensure default admin exists (never overwrite an already-changed live password)

@@ -15,6 +15,8 @@ CREATE TABLE IF NOT EXISTS students (
     previous_school VARCHAR(255),
     class_level VARCHAR(50),
     stream VARCHAR(50),
+    optional_subject TEXT,
+    desired_combination TEXT,
     guardian_name VARCHAR(255),
     guardian_relationship VARCHAR(100),
     guardian_phone VARCHAR(50),
@@ -138,6 +140,16 @@ CREATE TABLE IF NOT EXISTS calendar_documents (
     show_on_home INT DEFAULT 0,
     pin_to_top INT DEFAULT 0,
     uploaded_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS home_articles (
+    id SERIAL PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    content TEXT NOT NULL,
+    image_path TEXT,
+    created_by INT,
+    is_published INT DEFAULT 1,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 6. School Calendar Events

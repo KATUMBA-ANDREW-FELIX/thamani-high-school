@@ -31,6 +31,12 @@ if (!thamani_db_column_exists($conn, 'students', 'application_reference')) {
         error_log('[Enrollment Application Reference] Could not add the application_reference column.');
     }
 }
+foreach (['optional_subject', 'desired_combination'] as $enrollmentColumn) {
+    if (!thamani_db_column_exists($conn, 'students', $enrollmentColumn)
+        && !thamani_db_query($conn, "ALTER TABLE students ADD COLUMN {$enrollmentColumn} TEXT")) {
+        error_log("[Enrollment Schema] Could not add the {$enrollmentColumn} column.");
+    }
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $enrollmentsLocked) {
     $errors[] = 'Student enrollments are currently locked by the Administration. Please contact the Admissions Office.';
@@ -44,6 +50,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $enrollmentsLocked) {
     $lin_number            = trim($_POST['lin_number']            ?? '');
     $previous_school       = trim($_POST['previous_school']       ?? '');
     $class_level           = trim($_POST['class_level']           ?? '');
+    $optional_subject      = trim($_POST['optional_subject']      ?? '');
+    $desired_combination   = trim($_POST['desired_combination']   ?? '');
     $stream                = '';
     $guardian_name         = trim($_POST['guardian_name']         ?? '');
     $guardian_relationship = trim($_POST['guardian_relationship'] ?? '');
@@ -122,6 +130,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $enrollmentsLocked) {
         $errors[] = 'Class level is required.';
     } elseif (!in_array($class_level, $allowedClasses, true)) {
         $errors[] = 'Invalid class level selected.';
+    }
+
+    if ($optional_subject !== '' && mb_strlen($optional_subject) > 100) {
+        $errors[] = 'Optional subject must be 100 characters or fewer.';
+    }
+    if (in_array($class_level, ['Senior 1', 'Senior 2', 'Senior 3'], true)) {
+        $desired_combination = '';
+    } elseif ($class_level === 'Senior 5') {
+        if ($desired_combination === '') {
+            $errors[] = 'Your desired Senior 5 combination is required.';
+        } elseif (mb_strlen($desired_combination) > 255) {
+            $errors[] = 'Desired combination must be 255 characters or fewer.';
+        }
+        $optional_subject = '';
     }
 
     // Guardian name
@@ -305,12 +327,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $enrollmentsLocked) {
             $insertSql = "INSERT INTO students (
                             full_name, date_of_birth, gender, nationality,
                             lin_number, previous_school, class_level, stream,
+                            optional_subject, desired_combination,
                             guardian_name, guardian_relationship, guardian_phone,
                             guardian_email, guardian_address, guardian_occupation,
                             emergency_name, emergency_phone, medical_notes,
                             academic_doc_path, recommendation_doc_path, medical_doc_path, proof_of_payment_path,
                             status, registered_at
-                          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', NOW())";
+                          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', NOW())";
 
             $stmt = thamani_db_prepare($conn, $insertSql);
 
@@ -325,9 +348,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $enrollmentsLocked) {
                 $emergencyName      = $emergency_name      !== '' ? $emergency_name      : null;
                 $emergencyPhone     = $emergency_phone     !== '' ? $emergency_phone     : null;
                 $medicalNotes       = $medical_notes       !== '' ? $medical_notes       : null;
+                $optionalSubjectValue = $optional_subject !== '' ? $optional_subject : null;
+                $desiredCombinationValue = $desired_combination !== '' ? $desired_combination : null;
 
                 // Stream is intentionally blank until an administrator assigns placement.
-                $types = "sssssssssssssssssssss";
+                $types = "sssssssssssssssssssssss";
 
                 thamani_db_stmt_bind_param(
                     $stmt,
@@ -340,6 +365,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $enrollmentsLocked) {
                     $previous_school,
                     $class_level,
                     $stream,
+                    $optionalSubjectValue,
+                    $desiredCombinationValue,
                     $guardian_name,
                     $guardian_relationship,
                     $guardian_phone,

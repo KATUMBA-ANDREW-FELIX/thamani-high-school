@@ -85,6 +85,7 @@ function thamani_audit_admin_request($connection): void {
         'admin_sms_actions.php' => 'SMS management',
         'admin_save_timetable.php' => 'timetable management',
         'admin_upload_calendar.php' => 'calendar document upload',
+        'admin_home_article_actions.php' => 'home page article management',
         'admin_upload_gallery.php' => 'gallery management',
         'admin_upload_student_profile.php' => 'student profile update',
         'admin_change_password.php' => 'administrator password change',

@@ -18,6 +18,21 @@ if (!function_exists('format_thamani_date')) {
 
 require_once __DIR__ . '/conn.php';
 $homeNews = [];
+$homeArticles = [];
+$homeArticlesResult = thamani_db_query(
+    $conn,
+    "SELECT id, title, content, image_path, created_at
+     FROM home_articles
+     WHERE is_published = 1
+     ORDER BY created_at DESC, id DESC
+     LIMIT 3"
+);
+if ($homeArticlesResult) {
+    while ($row = thamani_db_fetch_assoc($homeArticlesResult)) $homeArticles[] = $row;
+} else {
+    error_log('[Home Page Articles Fetch] ' . thamani_db_error($conn));
+}
+
 $homeNewsResult = thamani_db_query(
     $conn,
     "SELECT id, title, description, file_name, file_path, uploaded_at
@@ -232,6 +247,24 @@ if ($isStudent) {
                         </div>
                         <a href="calendar.php" class="px-6 py-2.5 rounded-lg font-bold border-2 border-brand-green text-brand-green hover:bg-brand-green hover:text-white transition-colors text-sm">View Calendar &amp; Documents</a>
                     </div>
+                    <?php if (!empty($homeArticles)): ?>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+                            <?php foreach ($homeArticles as $article): ?>
+                                <article class="bg-white rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow overflow-hidden">
+                                    <?php if (!empty($article['image_path'])): ?>
+                                        <img src="<?= htmlspecialchars((string)$article['image_path'], ENT_QUOTES, 'UTF-8') ?>" alt="" class="w-full h-48 object-cover">
+                                    <?php endif; ?>
+                                    <div class="p-6">
+                                        <span class="inline-block px-3 py-1 rounded-full bg-brand-lightMaroon text-brand-maroon font-bold text-xs mb-3">
+                                            Article • <?= htmlspecialchars(format_thamani_date($article['created_at'] ?? null, 'Y-m-d'), ENT_QUOTES, 'UTF-8') ?>
+                                        </span>
+                                        <h3 class="text-xl font-bold text-brand-green mb-3"><?= htmlspecialchars((string)$article['title'], ENT_QUOTES, 'UTF-8') ?></h3>
+                                        <p class="text-gray-600 text-sm"><?= nl2br(htmlspecialchars((string)$article['content'], ENT_QUOTES, 'UTF-8')) ?></p>
+                                    </div>
+                                </article>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
                     <div id="home-circulars-container" class="grid grid-cols-1 md:grid-cols-3 gap-8">
                         <?php if (!empty($homeNews)): ?>
                             <?php foreach ($homeNews as $news): ?>
@@ -252,7 +285,7 @@ if ($isStudent) {
                                 </article>
                             <?php endforeach; ?>
                         <?php else: ?>
-                            <p class="text-gray-500 text-sm">No news documents are currently published.</p>
+                            <p class="text-gray-500 text-sm"><?= empty($homeArticles) ? 'No news documents are currently published.' : 'No circular documents are currently published.' ?></p>
                         <?php endif; ?>
                     </div>
                 </div>

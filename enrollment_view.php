@@ -69,7 +69,7 @@ $students = [];
 $dbError  = '';
 
 $sql = "SELECT id, full_name, date_of_birth, gender, nationality,
-               lin_number, previous_school, class_level, stream,
+               lin_number, previous_school, class_level, stream, optional_subject, desired_combination,
                guardian_name, guardian_relationship, guardian_phone,
                guardian_email, guardian_address, guardian_occupation,
                emergency_name, emergency_phone, medical_notes,
@@ -97,7 +97,7 @@ if ($stmt === false) {
         // fallback (no mysqlnd)
         thamani_db_stmt_bind_result($stmt,
             $id, $full_name, $date_of_birth, $gender, $nationality,
-            $lin_number, $previous_school, $class_level, $stream,
+            $lin_number, $previous_school, $class_level, $stream, $optional_subject, $desired_combination,
             $guardian_name, $guardian_relationship, $guardian_phone, $guardian_email, $guardian_address, $guardian_occupation,
             $emergency_name, $emergency_phone, $medical_notes,
             $academic_doc_path, $recommendation_doc_path, $medical_doc_path, $proof_of_payment_path,
@@ -105,7 +105,7 @@ if ($stmt === false) {
         while (thamani_db_stmt_fetch($stmt)) {
             $students[] = compact(
                 'id', 'full_name', 'date_of_birth', 'gender', 'nationality',
-                'lin_number', 'previous_school', 'class_level', 'stream',
+                'lin_number', 'previous_school', 'class_level', 'stream', 'optional_subject', 'desired_combination',
                 'guardian_name', 'guardian_relationship', 'guardian_phone', 'guardian_email', 'guardian_address', 'guardian_occupation',
                 'emergency_name', 'emergency_phone', 'medical_notes',
                 'academic_doc_path', 'recommendation_doc_path', 'medical_doc_path', 'proof_of_payment_path',
@@ -551,7 +551,10 @@ $backLink = $isAdmin ? 'admin_dashboard.php' : 'teacher_dashboard.php';
         // STUDENT DETAIL MODAL
         // ============================================================
         function esc(v) {
-            return (v === null || v === undefined || v === '') ? '—' : String(v);
+            if (v === null || v === undefined || v === '') return '—';
+            return String(v).replace(/[&<>"']/g, function (character) {
+                return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'}[character];
+            });
         }
 
         function showStudent(s) {
@@ -602,6 +605,8 @@ $backLink = $isAdmin ? 'admin_dashboard.php' : 'teacher_dashboard.php';
                     <div class="bg-gray-50 rounded-xl p-4">
                         ${row('Class', s.class_level)}
                         ${row('Stream', s.stream)}
+                        ${row('Optional Subject', s.optional_subject)}
+                        ${row('Desired Combination', s.desired_combination)}
                     </div>
                 </div>
 

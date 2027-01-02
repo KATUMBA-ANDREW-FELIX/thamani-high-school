@@ -55,7 +55,7 @@ $totalTeachers   = safeCount($conn, "SELECT COUNT(*) FROM teachers");
 $profileStudents = [];
 $profileStudentsRes = thamani_db_query(
     $conn,
-    "SELECT id, full_name, date_of_birth, gender, nationality, lin_number, previous_school, class_level, stream,
+    "SELECT id, full_name, date_of_birth, gender, nationality, lin_number, previous_school, class_level, stream, optional_subject, desired_combination,
             guardian_name, guardian_relationship, guardian_phone, guardian_email, guardian_address,
             emergency_name, emergency_phone, medical_notes, registered_at, profile_image_path
      FROM students
@@ -69,7 +69,7 @@ if ($profileStudentsRes) {
 }
 
 $allStudents = [];
-$rs = thamani_db_query($conn, "SELECT id, full_name, date_of_birth, gender, nationality, lin_number, previous_school, class_level, stream, guardian_name, guardian_relationship, guardian_phone, guardian_email, guardian_address, guardian_occupation, emergency_name, emergency_phone, medical_notes, academic_doc_path, recommendation_doc_path, medical_doc_path, proof_of_payment_path, status, registered_at, last_login FROM students ORDER BY registered_at DESC");
+$rs = thamani_db_query($conn, "SELECT id, full_name, date_of_birth, gender, nationality, lin_number, previous_school, class_level, stream, optional_subject, desired_combination, guardian_name, guardian_relationship, guardian_phone, guardian_email, guardian_address, guardian_occupation, emergency_name, emergency_phone, medical_notes, academic_doc_path, recommendation_doc_path, medical_doc_path, proof_of_payment_path, status, registered_at, last_login FROM students ORDER BY registered_at DESC");
 if ($rs) while ($r = thamani_db_fetch_assoc($rs)) $allStudents[] = $r;
 $recentStudents = array_slice($allStudents, 0, 5);
 $enrollmentsLocked = (thamani_get_setting($conn, 'enrollments_locked', '0') === '1');
@@ -177,6 +177,14 @@ $allCalendar = [];
 $rc = thamani_db_query($conn, "SELECT id, title, doc_type, description, file_path, file_name, file_size, show_on_home, pin_to_top, uploaded_at FROM calendar_documents WHERE is_active = 1 ORDER BY uploaded_at DESC");
 if ($rc) while ($r = thamani_db_fetch_assoc($rc)) $allCalendar[] = $r;
 
+$homeArticles = [];
+$homeArticlesResult = thamani_db_query($conn, "SELECT id, title, content, image_path, is_published, created_at FROM home_articles ORDER BY created_at DESC, id DESC");
+if ($homeArticlesResult) {
+    while ($r = thamani_db_fetch_assoc($homeArticlesResult)) $homeArticles[] = $r;
+} else {
+    error_log('[Admin Home Articles Fetch] ' . thamani_db_error($conn));
+}
+
 $allCalendarEvents = [];
 $calendarEventsLoadError = '';
 $calendarEventsRes = thamani_db_query(
@@ -275,6 +283,10 @@ if (empty($_SESSION['calendar_events_csrf_token'])) {
     $_SESSION['calendar_events_csrf_token'] = bin2hex(random_bytes(32));
 }
 $calendarEventsCsrfToken = $_SESSION['calendar_events_csrf_token'];
+if (empty($_SESSION['home_articles_csrf_token'])) {
+    $_SESSION['home_articles_csrf_token'] = bin2hex(random_bytes(32));
+}
+$homeArticlesCsrfToken = $_SESSION['home_articles_csrf_token'];
 if (empty($_SESSION['public_fees_csrf_token'])) {
     $_SESSION['public_fees_csrf_token'] = bin2hex(random_bytes(32));
 }
@@ -1398,6 +1410,8 @@ if (!empty($_SESSION['admin_flash'])) {
                                                             'Gender' => $profileStudent['gender'] ?? '',
                                                             'Nationality' => $profileStudent['nationality'] ?? '',
                                                             'Previous school' => $profileStudent['previous_school'] ?? '',
+                                                            'Optional subject' => $profileStudent['optional_subject'] ?? '',
+                                                            'Desired combination' => $profileStudent['desired_combination'] ?? '',
                                                             'Guardian relationship' => $profileStudent['guardian_relationship'] ?? '',
                                                             'Guardian email' => $profileStudent['guardian_email'] ?? '',
                                                             'Guardian address' => $profileStudent['guardian_address'] ?? '',
@@ -2158,6 +2172,68 @@ if (!empty($_SESSION['admin_flash'])) {
                             </button>
                         </div>
                     </form>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <div class="mb-6 border-b border-gray-100 pb-4">
+                        <h3 class="text-xl font-black text-gray-900 flex items-center gap-2">
+                            <i data-lucide="newspaper" class="w-6 h-6 text-amber-600"></i> Home Page Articles
+                        </h3>
+                        <p class="text-xs text-gray-500 mt-1">Write an article and optionally add a cover image. Published articles appear under Latest News on the home page.</p>
+                    </div>
+                    <form action="admin_home_article_actions.php" method="post" enctype="multipart/form-data" class="grid md:grid-cols-2 gap-4 mb-8">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($homeArticlesCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                        <input type="hidden" name="action" value="create">
+                        <div class="md:col-span-2">
+                            <label for="home-article-title" class="block text-xs font-bold text-gray-700 uppercase mb-1">Article title <span class="text-amber-600">*</span></label>
+                            <input id="home-article-title" name="title" type="text" required maxlength="255" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label for="home-article-content" class="block text-xs font-bold text-gray-700 uppercase mb-1">Article text <span class="text-amber-600">*</span></label>
+                            <textarea id="home-article-content" name="content" required maxlength="20000" rows="8" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" placeholder="Write the article here..."></textarea>
+                            <p class="text-[11px] text-gray-500 mt-1">Maximum 20,000 characters. Line breaks are preserved on the home page.</p>
+                        </div>
+                        <div>
+                            <label for="home-article-image" class="block text-xs font-bold text-gray-700 uppercase mb-1">Cover image <span class="text-gray-400 font-normal normal-case">(optional, JPG / PNG / WebP, up to 5 MB)</span></label>
+                            <input id="home-article-image" name="cover_image" type="file" accept="image/jpeg,image/png,image/webp" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-gray-50">
+                        </div>
+                        <div class="flex items-end">
+                            <button type="submit" class="inline-flex items-center gap-2 px-5 py-3 bg-brand-green text-white font-bold rounded-xl text-sm hover:bg-brand-darkGreen transition-colors shadow-sm">
+                                <i data-lucide="send" class="w-4 h-4"></i> Publish Article
+                            </button>
+                        </div>
+                    </form>
+                    <div class="space-y-3">
+                        <?php if (!empty($homeArticles)): ?>
+                            <?php foreach ($homeArticles as $article): ?>
+                                <article class="flex flex-col sm:flex-row sm:items-center gap-4 rounded-xl border border-gray-200 p-4">
+                                    <?php if (!empty($article['image_path'])): ?>
+                                        <img src="<?= htmlspecialchars((string)$article['image_path'], ENT_QUOTES, 'UTF-8') ?>" alt="" class="h-20 w-full sm:w-28 rounded-lg object-cover">
+                                    <?php endif; ?>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <h4 class="font-bold text-gray-900"><?= htmlspecialchars((string)$article['title'], ENT_QUOTES, 'UTF-8') ?></h4>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase <?= (int)$article['is_published'] === 1 ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600' ?>">
+                                                <?= (int)$article['is_published'] === 1 ? 'Published' : 'Unpublished' ?>
+                                            </span>
+                                        </div>
+                                        <p class="mt-1 text-xs text-gray-600 line-clamp-2"><?= htmlspecialchars((string)$article['content'], ENT_QUOTES, 'UTF-8') ?></p>
+                                        <p class="mt-1 text-[11px] text-gray-400"><?= format_thamani_date($article['created_at'] ?? null) ?></p>
+                                    </div>
+                                    <form action="admin_home_article_actions.php" method="post" onsubmit="return confirm('Delete this home page article?');">
+                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($homeArticlesCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                        <input type="hidden" name="action" value="delete">
+                                        <input type="hidden" name="article_id" value="<?= (int)$article['id'] ?>">
+                                        <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-2 bg-red-600 text-white font-bold rounded-lg text-xs hover:bg-red-700">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete
+                                        </button>
+                                    </form>
+                                </article>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <p class="rounded-xl border border-dashed border-gray-200 px-4 py-6 text-center text-sm text-gray-500">No articles have been published yet.</p>
+                        <?php endif; ?>
+                    </div>
                 </div>
 
                 <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
