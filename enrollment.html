@@ -47,14 +47,7 @@
         }, 50);
     </script>
 
-    <!-- Top Announcement Bar -->
-    <div class="bg-brand-green text-white text-xs py-2 px-4 text-center font-medium">
-        <div class="max-w-7xl mx-auto w-full flex justify-between items-center">
-            <span>📍 THAMANI HIGH SCHOOL - Kakiri Main Campus, Wakiso District, Uganda</span>
-            <span class="hidden sm:inline">📞 Admissions enquiries: +256 782 690 261 | ✉️ admissions@thamanihighschool.org</span>
-            <span class="bg-brand-gold text-brand-green px-2.5 py-0.5 rounded font-bold uppercase tracking-wider text-[10px]">Term III 2026 Active</span>
-        </div>
-    </div>
+    <?php require __DIR__ . '/site_announcement_bar.php'; ?>
 
     <!-- Main Navigation Bar -->
     <nav class="sticky top-0 z-50 bg-white shadow-md">
@@ -273,16 +266,36 @@
                                 </select>
                             </div>
                             <div id="optional-subject-field" class="<?= in_array($_POST['class_level'] ?? '', ['Senior 1', 'Senior 2', 'Senior 3'], true) ? '' : 'hidden' ?>">
-                                <label for="optional-subject" class="block text-xs font-bold text-gray-700 uppercase mb-1">Optional Subject <span class="text-gray-400 font-normal normal-case">(optional)</span></label>
-                                <input id="optional-subject" type="text" name="optional_subject" maxlength="100" value="<?= htmlspecialchars($_POST['optional_subject'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
-                                       placeholder="Enter an optional subject"
-                                       class="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-brand-green focus:outline-none">
+                                <label for="optional-subject-choice" class="block text-xs font-bold text-gray-700 uppercase mb-1">Optional Subject <span class="text-gray-400 font-normal normal-case">(optional)</span></label>
+                                <select id="optional-subject-choice" name="optional_subject_choice" class="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-brand-green focus:outline-none">
+                                    <option value="">— Choose an optional subject —</option>
+                                    <?php foreach ($optionalSubjectOptions as $subjectOption): ?>
+                                        <option value="<?= htmlspecialchars($subjectOption, ENT_QUOTES, 'UTF-8') ?>" <?= (($_POST['optional_subject_choice'] ?? '') === $subjectOption) ? 'selected' : '' ?>><?= htmlspecialchars($subjectOption, ENT_QUOTES, 'UTF-8') ?></option>
+                                    <?php endforeach; ?>
+                                    <option value="Other" <?= (($_POST['optional_subject_choice'] ?? '') === 'Other') ? 'selected' : '' ?>>Other (enter subject)</option>
+                                </select>
+                                <div id="optional-subject-other-field" class="<?= (($_POST['optional_subject_choice'] ?? '') === 'Other') ? 'mt-3' : 'hidden mt-3' ?>">
+                                    <label for="optional-subject-other" class="block text-xs font-bold text-gray-700 mb-1">Enter subject not listed</label>
+                                    <input id="optional-subject-other" type="text" name="optional_subject_other" maxlength="100" value="<?= htmlspecialchars($_POST['optional_subject_other'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                           placeholder="Type the subject"
+                                           class="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-brand-green focus:outline-none">
+                                </div>
                             </div>
                             <div id="desired-combination-field" class="<?= ($_POST['class_level'] ?? '') === 'Senior 5' ? '' : 'hidden' ?>">
-                                <label for="desired-combination" class="block text-xs font-bold text-gray-700 uppercase mb-1">Desired Senior 5 Combination <span class="text-brand-maroon">*</span></label>
-                                <input id="desired-combination" type="text" name="desired_combination" maxlength="255" value="<?= htmlspecialchars($_POST['desired_combination'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
-                                       placeholder="e.g. BCM, HEG, or your preferred subject combination"
-                                       class="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-brand-green focus:outline-none">
+                                <label for="desired-combination-choice" class="block text-xs font-bold text-gray-700 uppercase mb-1">Desired Senior 5 Combination <span class="text-brand-maroon">*</span></label>
+                                <select id="desired-combination-choice" name="desired_combination_choice" class="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-brand-green focus:outline-none">
+                                    <option value="">— Select a combination —</option>
+                                    <?php foreach ($seniorFiveCombinationOptions as $combinationOption): ?>
+                                        <option value="<?= htmlspecialchars($combinationOption, ENT_QUOTES, 'UTF-8') ?>" <?= (($_POST['desired_combination_choice'] ?? '') === $combinationOption) ? 'selected' : '' ?>><?= htmlspecialchars($combinationOption, ENT_QUOTES, 'UTF-8') ?></option>
+                                    <?php endforeach; ?>
+                                    <option value="Other" <?= (($_POST['desired_combination_choice'] ?? '') === 'Other') ? 'selected' : '' ?>>Other (enter combination)</option>
+                                </select>
+                                <div id="desired-combination-other-field" class="<?= (($_POST['desired_combination_choice'] ?? '') === 'Other') ? 'mt-3' : 'hidden mt-3' ?>">
+                                    <label for="desired-combination-other" class="block text-xs font-bold text-gray-700 mb-1">Enter combination not listed</label>
+                                    <input id="desired-combination-other" type="text" name="desired_combination_other" maxlength="255" value="<?= htmlspecialchars($_POST['desired_combination_other'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                           placeholder="Type your preferred subject combination"
+                                           class="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-brand-green focus:outline-none">
+                                </div>
                             </div>
                         </div>
                         <p class="text-xs text-gray-500 mt-3">The school administration assigns each student’s stream after reviewing the application.</p>
@@ -502,16 +515,28 @@
         lucide.createIcons();
         var classLevelSelect = document.getElementById('class-level-select');
         var optionalSubjectField = document.getElementById('optional-subject-field');
+        var optionalSubjectChoice = document.getElementById('optional-subject-choice');
+        var optionalSubjectOtherField = document.getElementById('optional-subject-other-field');
+        var optionalSubjectOtherInput = document.getElementById('optional-subject-other');
         var desiredCombinationField = document.getElementById('desired-combination-field');
-        var desiredCombinationInput = document.getElementById('desired-combination');
+        var desiredCombinationChoice = document.getElementById('desired-combination-choice');
+        var desiredCombinationOtherField = document.getElementById('desired-combination-other-field');
+        var desiredCombinationOtherInput = document.getElementById('desired-combination-other');
         function updateClassSpecificFields() {
             var selectedClass = classLevelSelect.value;
-            optionalSubjectField.classList.toggle('hidden', !['Senior 1', 'Senior 2', 'Senior 3'].includes(selectedClass));
+            var hasOptionalSubjects = ['Senior 1', 'Senior 2', 'Senior 3'].includes(selectedClass);
+            optionalSubjectField.classList.toggle('hidden', !hasOptionalSubjects);
+            optionalSubjectOtherField.classList.toggle('hidden', !hasOptionalSubjects || optionalSubjectChoice.value !== 'Other');
+            optionalSubjectOtherInput.required = hasOptionalSubjects && optionalSubjectChoice.value === 'Other';
             var isSeniorFive = selectedClass === 'Senior 5';
             desiredCombinationField.classList.toggle('hidden', !isSeniorFive);
-            desiredCombinationInput.required = isSeniorFive;
+            desiredCombinationChoice.required = isSeniorFive;
+            desiredCombinationOtherField.classList.toggle('hidden', !isSeniorFive || desiredCombinationChoice.value !== 'Other');
+            desiredCombinationOtherInput.required = isSeniorFive && desiredCombinationChoice.value === 'Other';
         }
         classLevelSelect.addEventListener('change', updateClassSpecificFields);
+        optionalSubjectChoice.addEventListener('change', updateClassSpecificFields);
+        desiredCombinationChoice.addEventListener('change', updateClassSpecificFields);
         updateClassSpecificFields();
         document.querySelectorAll('input[name="guardian_phone"], input[name="emergency_phone"]').forEach(function (field) {
             field.value = field.value.replace(/[^0-9]/g, '').slice(0, 10);

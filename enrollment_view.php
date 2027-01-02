@@ -189,14 +189,7 @@ $backLink = $isAdmin ? 'admin_dashboard.php' : 'teacher_dashboard.php';
         }, 50);
     </script>
 
-    <!-- Top Bar -->
-    <div class="bg-brand-maroon text-white text-xs py-2 px-4 text-center font-medium">
-        <div class="max-w-7xl mx-auto w-full flex justify-between items-center">
-            <span>📍 THAMANI HIGH SCHOOL - Kakiri Main Campus, Wakiso District, Uganda</span>
-            <span class="hidden sm:inline">📞 Enquiries: +256 414 123 456 | ✉️ info@thamani.ac.ug</span>
-            <span class="bg-brand-gold text-brand-green px-2.5 py-0.5 rounded font-bold uppercase tracking-wider text-[10px]"><?= $isAdmin ? 'Admin' : 'Teacher' ?> Session</span>
-        </div>
-    </div>
+    <?php require __DIR__ . '/site_announcement_bar.php'; ?>
 
     <!-- Nav -->
     <nav class="sticky top-0 z-50 bg-white shadow-md">

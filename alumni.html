@@ -266,13 +266,7 @@
 </head>
 <body>
 
-    <!-- Top bar -->
-    <div class="topbar">
-        <div class="container">
-            <span><i data-lucide="map-pin"></i> <?= alumni_page_escape($alumniPageContent['footer_address']) ?></span>
-            <span class="hide-sm"><i data-lucide="phone"></i> <?= alumni_page_escape($alumniPageContent['footer_phone']) ?> &nbsp;·&nbsp; <?= alumni_page_escape($alumniPageContent['footer_email']) ?></span>
-        </div>
-    </div>
+    <?php require __DIR__ . '/site_announcement_bar.php'; ?>
 
     <!-- Navigation -->
     <nav class="nav" aria-label="Primary">

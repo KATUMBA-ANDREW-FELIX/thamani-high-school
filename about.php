@@ -26,13 +26,7 @@ $viewerName = $isStudent
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body class="bg-gray-50 text-gray-900 font-sans flex flex-col min-h-screen">
-    <div class="bg-brand-green text-white text-xs py-2 px-4 text-center font-medium">
-        <div class="max-w-7xl mx-auto w-full flex justify-between items-center gap-2">
-            <span class="truncate">Thamani School Kakiri, Wakiso District</span>
-            <span class="hidden sm:inline">Enquiries: <a href="tel:+256782690261" class="underline">0782 690 261</a> | <a href="mailto:support@thamanihighschool.org" class="underline">support@thamanihighschool.org</a></span>
-            <span class="bg-brand-gold text-brand-green px-2.5 py-0.5 rounded font-bold uppercase tracking-wider text-[10px]">Crown with Excellence</span>
-        </div>
-    </div>
+    <?php require __DIR__ . '/site_announcement_bar.php'; ?>
 
     <nav class="sticky top-0 z-50 bg-white shadow-md">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

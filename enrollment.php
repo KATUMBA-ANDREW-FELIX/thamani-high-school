@@ -25,6 +25,17 @@ $applicationReference = '';
 $paymentProofPath = null;
 $paymentProofStoredFile = null;
 $enrollmentsLocked = (thamani_get_setting($conn, 'enrollments_locked', '0') === '1');
+$optionalSubjectOptions = ['ICT', 'FN', 'ART', 'TD', 'KISWAHILI', 'LIGANDA', 'MUSIC'];
+$seniorFiveCombinationOptions = [
+    'PEM/ICT',
+    'PCM/ICT',
+    'BCM/ICT',
+    'PAM/ICT',
+    'BCA/ICT',
+    'MEG/ICT',
+    'MEA/ICT',
+    'HEL/SM/HED/ICT',
+];
 
 if (!thamani_db_column_exists($conn, 'students', 'application_reference')) {
     if (!thamani_db_query($conn, "ALTER TABLE students ADD COLUMN application_reference " . ($conn->driver === 'pgsql' ? 'VARCHAR(100)' : 'TEXT'))) {
@@ -50,8 +61,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $enrollmentsLocked) {
     $lin_number            = trim($_POST['lin_number']            ?? '');
     $previous_school       = trim($_POST['previous_school']       ?? '');
     $class_level           = trim($_POST['class_level']           ?? '');
-    $optional_subject      = trim($_POST['optional_subject']      ?? '');
-    $desired_combination   = trim($_POST['desired_combination']   ?? '');
+    $optional_subject      = isset($_POST['optional_subject']) && is_string($_POST['optional_subject']) ? trim($_POST['optional_subject']) : '';
+    $optionalSubjectChoice = isset($_POST['optional_subject_choice']) && is_string($_POST['optional_subject_choice']) ? trim($_POST['optional_subject_choice']) : '';
+    $optionalSubjectOther  = isset($_POST['optional_subject_other']) && is_string($_POST['optional_subject_other']) ? trim($_POST['optional_subject_other']) : '';
+    $desired_combination   = isset($_POST['desired_combination']) && is_string($_POST['desired_combination']) ? trim($_POST['desired_combination']) : '';
+    $desiredCombinationChoice = isset($_POST['desired_combination_choice']) && is_string($_POST['desired_combination_choice']) ? trim($_POST['desired_combination_choice']) : '';
+    $desiredCombinationOther = isset($_POST['desired_combination_other']) && is_string($_POST['desired_combination_other']) ? trim($_POST['desired_combination_other']) : '';
     $stream                = '';
     $guardian_name         = trim($_POST['guardian_name']         ?? '');
     $guardian_relationship = trim($_POST['guardian_relationship'] ?? '');
@@ -132,18 +147,55 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $enrollmentsLocked) {
         $errors[] = 'Invalid class level selected.';
     }
 
-    if ($optional_subject !== '' && mb_strlen($optional_subject) > 100) {
-        $errors[] = 'Optional subject must be 100 characters or fewer.';
-    }
     if (in_array($class_level, ['Senior 1', 'Senior 2', 'Senior 3'], true)) {
+        if ($optionalSubjectChoice === 'Other') {
+            if ($optionalSubjectOther === '') {
+                $errors[] = 'Enter your other optional subject.';
+            } else {
+                $optional_subject = $optionalSubjectOther;
+            }
+        } elseif ($optionalSubjectChoice !== '') {
+            if (!in_array($optionalSubjectChoice, $optionalSubjectOptions, true)) {
+                $errors[] = 'Select a valid optional subject.';
+            } elseif ($optionalSubjectOther !== '') {
+                $errors[] = 'Choose Other from the optional subject list before entering a custom subject.';
+            } else {
+                $optional_subject = $optionalSubjectChoice;
+            }
+        } elseif ($optionalSubjectOther !== '') {
+            $errors[] = 'Choose Other from the optional subject list before entering a custom subject.';
+        }
+        if ($optional_subject !== '' && mb_strlen($optional_subject) > 100) {
+            $errors[] = 'Optional subject must be 100 characters or fewer.';
+        }
         $desired_combination = '';
     } elseif ($class_level === 'Senior 5') {
+        if ($desiredCombinationChoice === 'Other') {
+            if ($desiredCombinationOther === '') {
+                $errors[] = 'Enter your other Senior 5 combination.';
+            } else {
+                $desired_combination = $desiredCombinationOther;
+            }
+        } elseif ($desiredCombinationChoice !== '') {
+            if (!in_array($desiredCombinationChoice, $seniorFiveCombinationOptions, true)) {
+                $errors[] = 'Select a valid Senior 5 combination.';
+            } elseif ($desiredCombinationOther !== '') {
+                $errors[] = 'Choose Other from the combination list before entering a custom combination.';
+            } else {
+                $desired_combination = $desiredCombinationChoice;
+            }
+        } elseif ($desiredCombinationOther !== '') {
+            $errors[] = 'Choose Other from the combination list before entering a custom combination.';
+        }
         if ($desired_combination === '') {
             $errors[] = 'Your desired Senior 5 combination is required.';
         } elseif (mb_strlen($desired_combination) > 255) {
             $errors[] = 'Desired combination must be 255 characters or fewer.';
         }
         $optional_subject = '';
+    } else {
+        $optional_subject = '';
+        $desired_combination = '';
     }
 
     // Guardian name

@@ -307,14 +307,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }, 50);
     </script>
 
-    <!-- Top Announcement Bar -->
-    <div class="bg-brand-maroon text-white text-xs py-2 px-3 sm:px-4 text-center font-medium">
-        <div class="max-w-7xl mx-auto w-full flex justify-between items-center gap-2">
-            <span class="truncate max-w-[210px] sm:max-w-none text-[11px] sm:text-xs">📍 P.O. Box 212718, GPO Kampala | Kakiri, Wakiso District</span>
-            <span class="hidden md:inline text-xs">📞 Admissions: +256 782 690 261 | ✉️ admissions@thamanihighschool.org</span>
-            <span class="bg-brand-gold text-brand-green px-2 py-0.5 rounded font-extrabold uppercase tracking-wider text-[10px] shrink-0 whitespace-nowrap">Unified Portal Login</span>
-        </div>
-    </div>
+    <?php require __DIR__ . '/site_announcement_bar.php'; ?>
 
     <!-- Main Navigation Bar -->
     <nav class="sticky top-0 z-50 bg-white shadow-md">
@@ -379,8 +372,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Password <span class="text-red-500">*</span></label>
                     <div class="relative">
                         <i data-lucide="key-round" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                        <input type="password" name="password" required placeholder="••••••••"
-                               class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-green focus:outline-none">
+                        <input id="login-password" type="password" name="password" required autocomplete="current-password" placeholder="••••••••"
+                               class="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-green focus:outline-none">
+                        <button type="button" onclick="toggleLoginPassword()" aria-label="Show password" aria-pressed="false" class="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-green">
+                            <i id="login-password-visibility-icon" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
                     </div>
                 </div>
 
@@ -400,6 +396,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         © 2026 Thamani High School - Kakiri. All rights reserved.
     </footer>
 
-    <script>lucide.createIcons();</script>
+    <script>
+        lucide.createIcons();
+        function toggleLoginPassword() {
+            var passwordInput = document.getElementById('login-password');
+            var toggleButton = passwordInput.nextElementSibling;
+            var isVisible = passwordInput.type === 'password';
+            passwordInput.type = isVisible ? 'text' : 'password';
+            toggleButton.setAttribute('aria-label', isVisible ? 'Hide password' : 'Show password');
+            toggleButton.setAttribute('aria-pressed', String(isVisible));
+            toggleButton.innerHTML = '<i id="login-password-visibility-icon" data-lucide="' + (isVisible ? 'eye-off' : 'eye') + '" class="w-4 h-4"></i>';
+            lucide.createIcons();
+        }
+    </script>
 </body>
 </html>

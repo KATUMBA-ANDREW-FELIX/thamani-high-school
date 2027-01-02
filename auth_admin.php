@@ -80,8 +80,10 @@ function thamani_audit_admin_request($connection): void {
         'admin_edit_teacher.php' => 'teacher profile update',
         'admin_reporting_actions.php' => 'academic reporting settings',
         'admin_calendar_actions.php' => 'calendar management',
+        'admin_edit_student_profile.php' => 'student profile update',
         'admin_fees_actions.php' => 'fees management',
         'admin_public_fees_actions.php' => 'public fee structure',
+        'admin_site_announcement_actions.php' => 'site-wide banner settings',
         'admin_sms_actions.php' => 'SMS management',
         'admin_save_timetable.php' => 'timetable management',
         'admin_upload_calendar.php' => 'calendar document upload',
@@ -123,6 +125,7 @@ const THAMANI_ADMIN_PERMISSIONS = [
     'reporting'   => 'Academic Reporting Control',
     'sms'         => 'SMS Messaging',
     'gallery'     => 'Gallery',
+    'site_settings' => 'Site-Wide Banner',
 ];
 
 function thamani_ensure_admin_rbac_columns($connection): void {

@@ -203,13 +203,7 @@ $eventsPayload = json_encode(array_map(function($event) {
         }, 50);
     </script>
 
-    <div class="bg-brand-maroon text-white text-xs py-2 px-3 sm:px-4 text-center font-medium">
-        <div class="max-w-7xl mx-auto w-full flex justify-between items-center gap-2">
-            <span class="truncate max-w-[210px] sm:max-w-none text-[11px] sm:text-xs">📍 Kakiri Main Campus, Wakiso</span>
-            <span class="hidden md:inline text-xs">📞 Enquiries: 0782 690 261 | ✉️ support@thamanihighschool.org</span>
-            <span class="bg-brand-gold text-brand-green px-2 py-0.5 rounded font-extrabold uppercase tracking-wider text-[10px] shrink-0 whitespace-nowrap">Term III Active</span>
-        </div>
-    </div>
+    <?php require __DIR__ . '/site_announcement_bar.php'; ?>
 
     <!-- Nav -->
     <nav class="sticky top-0 z-50 bg-white shadow-md">

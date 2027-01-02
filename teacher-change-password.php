@@ -140,13 +140,7 @@ $headingText = $isForced
         }, 50);
     </script>
 
-    <div class="bg-brand-maroon text-white text-xs py-2 px-4 text-center font-medium">
-        <div class="max-w-7xl mx-auto w-full flex justify-between items-center">
-            <span>📍 THAMANI HIGH SCHOOL - Kakiri Main Campus, Wakiso District, Uganda</span>
-            <span class="hidden sm:inline">📞 Enquiries: +256 414 123 456 | ✉️ info@thamani.ac.ug</span>
-            <span class="bg-brand-gold text-brand-green px-2.5 py-0.5 rounded font-bold uppercase tracking-wider text-[10px]">Term III 2026 Active</span>
-        </div>
-    </div>
+    <?php require __DIR__ . '/site_announcement_bar.php'; ?>
 
     <main class="flex-grow flex items-center justify-center py-16 px-4">
         <div class="w-full max-w-lg">

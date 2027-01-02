@@ -479,12 +479,7 @@ function formatSize($bytes) {
 </head>
 <body class="bg-gray-50 text-gray-900 font-sans min-h-screen flex flex-col">
 
-    <div class="bg-brand-maroon text-white text-xs py-2 px-3 sm:px-4 text-center font-medium">
-        <div class="max-w-7xl mx-auto w-full flex justify-between items-center gap-2">
-            <span class="truncate max-w-[210px] sm:max-w-none text-[11px] sm:text-xs">📍 Kakiri Main Campus, Wakiso</span>
-            <span class="bg-brand-gold text-brand-green px-2 py-0.5 rounded font-extrabold uppercase tracking-wider text-[10px] shrink-0 whitespace-nowrap">Student Portal</span>
-        </div>
-    </div>
+    <?php require __DIR__ . '/site_announcement_bar.php'; ?>
 
     <nav class="sticky top-0 z-50 bg-white shadow-md">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
@@ -1337,11 +1332,7 @@ function formatSize($bytes) {
 
     </main>
 
-    <footer class="bg-brand-green text-white pt-10 pb-8 mt-auto border-t-4 border-brand-gold">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-gray-300 text-sm">
-            © 2026 Thamani Academy. All rights reserved. — Signed in as <?= htmlspecialchars($student['name'] ?? '') ?>
-        </div>
-    </footer>
+    <?php require __DIR__ . '/site_footer.php'; ?>
 
     <script src="js/session-timeout.js" data-logout-url="student_logout.php" defer></script>
     <script>

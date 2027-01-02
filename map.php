@@ -27,14 +27,7 @@ $logoutLink = $isStudent ? 'student_logout.php' : ($isTeacher ? 'teacher_logout.
 </head>
 <body class="bg-gray-50 text-gray-900 font-sans flex flex-col min-h-screen">
 
-    <!-- Top Announcement Bar -->
-    <div class="bg-brand-green text-white text-xs py-2.5 px-6 border-b border-brand-gold/30">
-        <div class="max-w-7xl mx-auto w-full flex justify-between items-center">
-            <span class="flex items-center gap-2">📍 THAMANI HIGH SCHOOL - Kakiri Main Campus, Wakiso District, Uganda</span>
-            <span class="hidden sm:inline text-gray-300">📞 Enquiries: 0782 690 261 | ✉️ support@thamanihighschool.org</span>
-            <span class="bg-brand-gold text-gray-950 px-3 py-0.5 rounded-full font-extrabold uppercase tracking-wider text-[10px] shadow-sm">Visitor Guide</span>
-        </div>
-    </div>
+    <?php require __DIR__ . '/site_announcement_bar.php'; ?>
 
     <!-- Main Navigation Bar -->
     <nav class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-200/80 shadow-sm">

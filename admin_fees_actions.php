@@ -254,7 +254,7 @@ switch ($action) {
         // 2. Recalculate EVERY student's fee ledger from verified bank_transactions
         $reconciledCount = 0;
         $totalPaidSum    = 0.0;
-        $resSt = thamani_db_query($conn, "SELECT id, full_name, lin_number, pay_code, class_level, stream, guardian_name, guardian_phone FROM students ORDER BY full_name ASC");
+        $resSt = thamani_db_query($conn, "SELECT id, full_name, lin_number, pay_code, class_level, stream, guardian_name, guardian_phone FROM students WHERE status = 'Enrolled' ORDER BY full_name ASC");
         if ($resSt) {
             while ($st = thamani_db_fetch_assoc($resSt)) {
                 $summary = bank_api_recalculate_student_fee($conn, $st);
@@ -333,7 +333,7 @@ switch ($action) {
         thamani_set_class_fee($conn, $classLevel, $feeAmount);
 
         $studentsInClass = [];
-        $stmt = thamani_db_prepare($conn, "SELECT id, class_level, pay_code FROM students WHERE class_level = ?");
+        $stmt = thamani_db_prepare($conn, "SELECT id, class_level, pay_code FROM students WHERE class_level = ? AND status = 'Enrolled'");
         if ($stmt) {
             thamani_db_stmt_bind_param($stmt, 's', $classLevel);
             thamani_db_stmt_execute($stmt);

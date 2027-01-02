@@ -56,7 +56,7 @@ $profileStudents = [];
 $profileStudentsRes = thamani_db_query(
     $conn,
     "SELECT id, full_name, date_of_birth, gender, nationality, lin_number, previous_school, class_level, stream, optional_subject, desired_combination,
-            guardian_name, guardian_relationship, guardian_phone, guardian_email, guardian_address,
+            guardian_name, guardian_relationship, guardian_phone, guardian_email, guardian_address, guardian_occupation,
             emergency_name, emergency_phone, medical_notes, registered_at, profile_image_path
      FROM students
      WHERE status = 'Enrolled'
@@ -93,7 +93,7 @@ $feesSelectedClass = is_string($requestedFeesClass) && isset($feesClasses[$reque
 $feesStudents = [];
 $feesStudentsQuery = thamani_db_query(
     $conn,
-    "SELECT id, full_name, class_level, stream, lin_number, status FROM students WHERE class_level = '{$feesSelectedClass}' ORDER BY full_name ASC"
+    "SELECT id, full_name, class_level, stream, lin_number, status FROM students WHERE class_level = '{$feesSelectedClass}' AND status = 'Enrolled' ORDER BY full_name ASC"
 );
 if ($feesStudentsQuery) {
     while ($r = thamani_db_fetch_assoc($feesStudentsQuery)) $feesStudents[] = $r;
@@ -116,7 +116,7 @@ if ($rCFR) {
 }
 
 $classStudentCounts = [];
-$rSC = thamani_db_query($conn, "SELECT class_level, COUNT(*) as cnt FROM students GROUP BY class_level");
+$rSC = thamani_db_query($conn, "SELECT class_level, COUNT(*) as cnt FROM students WHERE status = 'Enrolled' GROUP BY class_level");
 if ($rSC) {
     while ($r = thamani_db_fetch_assoc($rSC)) {
         $classStudentCounts[$r['class_level']] = (int)$r['cnt'];
@@ -134,6 +134,7 @@ $rFeeAcc = thamani_db_query($conn, "
            sf.id as fee_id, sf.term, sf.total_fee, sf.paid_amount, sf.balance, sf.status as fee_status, sf.updated_at
     FROM students s
     LEFT JOIN student_fees sf ON s.id = sf.student_id
+    WHERE s.status = 'Enrolled'
     ORDER BY s.class_level ASC, s.full_name ASC
 ");
 if ($rFeeAcc) while ($r = thamani_db_fetch_assoc($rFeeAcc)) $allStudentFeeAccounts[] = $r;
@@ -291,6 +292,15 @@ if (empty($_SESSION['public_fees_csrf_token'])) {
     $_SESSION['public_fees_csrf_token'] = bin2hex(random_bytes(32));
 }
 $publicFeesCsrfToken = $_SESSION['public_fees_csrf_token'];
+if (empty($_SESSION['site_announcement_csrf_token'])) {
+    $_SESSION['site_announcement_csrf_token'] = bin2hex(random_bytes(32));
+}
+$siteAnnouncementCsrfToken = $_SESSION['site_announcement_csrf_token'];
+$siteAnnouncement = thamani_get_setting(
+    $conn,
+    'site_announcement_bar',
+    '📍 Thamani High School, Kakiri | 📞 Enquiries: 0782 690 261 | ✉️ support@thamanihighschool.org | Term III Active'
+);
 if (empty($_SESSION['student_profiles_csrf_token'])) {
     $_SESSION['student_profiles_csrf_token'] = bin2hex(random_bytes(32));
 }
@@ -329,10 +339,14 @@ $allowedAdminTabs = [
     'tab-admin-timetables',
     'tab-admin-roster',
     'tab-admin-reporting',
-    'tab-admin-sms'
+    'tab-admin-sms',
+    'tab-admin-site-settings'
 ];
 $activeAdminTab = $_GET['tab'] ?? $_GET['tab_id'] ?? '';
 if (!in_array($activeAdminTab, $allowedAdminTabs, true)) {
+    $activeAdminTab = 'tab-admin-overview';
+}
+if ($activeAdminTab === 'tab-admin-site-settings' && !admin_has_permission('site_settings')) {
     $activeAdminTab = 'tab-admin-overview';
 }
 
@@ -635,6 +649,11 @@ if (!empty($_SESSION['admin_flash'])) {
                 <button onclick="switchAdminTab('tab-admin-gallery');" id="btn-tab-admin-gallery" class="tab-btn <?= $activeAdminTab === 'tab-admin-gallery' ? 'active text-gray-900 bg-white shadow-sm' : 'text-gray-700 hover:text-gray-900 hover:bg-white/70' ?> px-6 py-3 rounded-xl text-xs font-bold transition-all flex items-center gap-2">
                     <i data-lucide="image" class="w-4 h-4"></i> Gallery
                 </button>
+                <?php if (admin_has_permission('site_settings')): ?>
+                    <button onclick="switchAdminTab('tab-admin-site-settings');" id="btn-tab-admin-site-settings" class="tab-btn <?= $activeAdminTab === 'tab-admin-site-settings' ? 'active text-gray-900 bg-white shadow-sm' : 'text-gray-700 hover:text-gray-900 hover:bg-white/70' ?> px-6 py-3 rounded-xl text-xs font-bold transition-all flex items-center gap-2">
+                        <i data-lucide="megaphone" class="w-4 h-4"></i> Site Banner
+                    </button>
+                <?php endif; ?>
             </div>
 
             <!-- TAB 1: OVERVIEW -->
@@ -1379,84 +1398,166 @@ if (!empty($_SESSION['admin_flash'])) {
                         <h3 class="text-xl font-black text-gray-900 flex items-center gap-2">
                             <i data-lucide="contact-round" class="w-6 h-6 text-amber-600"></i> Enrolled Student Profiles
                         </h3>
-                        <p class="text-xs text-gray-500 mt-1">View enrolled student details and add or replace their profile picture. Only enrolled students are listed.</p>
+                        <p class="text-xs text-gray-500 mt-1">Review and edit enrolled student details, and add or replace profile pictures. Details are grouped for easier reading.</p>
                     </div>
                     <?php if (!$profileStudentsRes): ?>
                         <p class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">Student profiles could not be loaded. Please refresh or contact ICT.</p>
                     <?php elseif (empty($profileStudents)): ?>
                         <p class="rounded-xl border border-dashed border-gray-200 px-4 py-8 text-center text-sm text-gray-500">There are no enrolled students to display.</p>
                     <?php else: ?>
-                        <div class="overflow-x-auto">
-                            <table class="w-full min-w-[900px] text-left text-sm">
-                                <thead>
-                                    <tr class="bg-gray-100 text-gray-700 text-xs uppercase">
-                                        <th class="p-3">Student</th>
-                                        <th class="p-3">Class / Stream</th>
-                                        <th class="p-3">LIN</th>
-                                        <th class="p-3">Guardian contact</th>
-                                        <th class="p-3">Profile picture</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-gray-100">
-                                    <?php foreach ($profileStudents as $profileStudent): ?>
-                                        <tr class="align-top hover:bg-gray-50">
-                                            <td class="p-3">
-                                                <div class="font-bold text-gray-900"><?= htmlspecialchars((string)$profileStudent['full_name']) ?></div>
-                                                <details class="mt-2 text-xs">
-                                                    <summary class="cursor-pointer font-semibold text-green-800">Full student details</summary>
-                                                    <dl class="mt-2 space-y-1 text-gray-600">
-                                                        <?php foreach ([
-                                                            'Date of birth' => $profileStudent['date_of_birth'] ?? '',
-                                                            'Gender' => $profileStudent['gender'] ?? '',
-                                                            'Nationality' => $profileStudent['nationality'] ?? '',
-                                                            'Previous school' => $profileStudent['previous_school'] ?? '',
-                                                            'Optional subject' => $profileStudent['optional_subject'] ?? '',
-                                                            'Desired combination' => $profileStudent['desired_combination'] ?? '',
-                                                            'Guardian relationship' => $profileStudent['guardian_relationship'] ?? '',
-                                                            'Guardian email' => $profileStudent['guardian_email'] ?? '',
-                                                            'Guardian address' => $profileStudent['guardian_address'] ?? '',
-                                                            'Emergency contact' => $profileStudent['emergency_name'] ?? '',
-                                                            'Emergency phone' => $profileStudent['emergency_phone'] ?? '',
-                                                            'Medical notes' => $profileStudent['medical_notes'] ?? '',
-                                                            'Registered' => $profileStudent['registered_at'] ?? '',
-                                                        ] as $detailLabel => $detailValue): ?>
-                                                            <div><dt class="inline font-semibold"><?= htmlspecialchars($detailLabel) ?>:</dt> <dd class="inline"><?= htmlspecialchars((string)($detailValue ?: 'Not provided')) ?></dd></div>
-                                                        <?php endforeach; ?>
-                                                    </dl>
-                                                </details>
-                                            </td>
-                                            <td class="p-3"><?= htmlspecialchars((string)($profileStudent['class_level'] ?? '')) ?> · <?= htmlspecialchars((string)($profileStudent['stream'] ?? '')) ?></td>
-                                            <td class="p-3 font-mono text-xs"><?= htmlspecialchars((string)($profileStudent['lin_number'] ?? '—')) ?></td>
-                                            <td class="p-3">
-                                                <div><?= htmlspecialchars((string)($profileStudent['guardian_name'] ?? '—')) ?></div>
-                                                <div class="text-xs text-gray-500"><?= htmlspecialchars((string)($profileStudent['guardian_phone'] ?? '')) ?></div>
-                                            </td>
-                                            <td class="p-3">
-                                                <div class="flex items-center gap-3">
-                                                    <?php if (!empty($profileStudent['profile_image_path'])): ?>
-                                                        <img src="<?= htmlspecialchars((string)$profileStudent['profile_image_path']) ?>" alt="Profile of <?= htmlspecialchars((string)$profileStudent['full_name']) ?>" class="student-profile-avatar rounded-full object-cover border border-gray-200" style="width:56px;height:56px;max-width:56px;max-height:56px;object-fit:cover;">
-                                                    <?php else: ?>
-                                                        <div class="student-profile-avatar rounded-full bg-gray-100 text-gray-400 flex items-center justify-center" style="width:56px;height:56px;max-width:56px;max-height:56px;"><i data-lucide="user-round" class="w-6 h-6"></i></div>
-                                                    <?php endif; ?>
-                                                    <form action="admin_upload_student_profile.php" method="post" enctype="multipart/form-data" class="student-profile-picture-form flex flex-col gap-2">
-                                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($studentProfilesCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
-                                                        <input type="hidden" name="student_id" value="<?= (int)$profileStudent['id'] ?>">
-                                                        <label class="text-[11px] font-semibold text-gray-600">Choose a picture (JPEG, PNG, or WebP; up to 5 MB). It will be resized to fit 360 × 450 px and compressed before saving.</label>
-                                                        <input type="file" name="profile_picture" accept="image/jpeg,image/png,image/webp" required class="max-w-[230px] text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-xs file:font-bold">
-                                                        <button type="submit" class="inline-flex w-fit items-center gap-1.5 rounded-lg bg-green-800 px-3 py-2 text-xs font-bold text-black hover:bg-green-900">
-                                                            <i data-lucide="save" class="w-3.5 h-3.5"></i> Save Picture
-                                                        </button>
-                                                    </form>
+                        <div class="grid grid-cols-1 gap-6">
+                            <?php foreach ($profileStudents as $profileStudent): ?>
+                                <?php
+                                    $profileSections = [
+                                        'Personal information' => [
+                                            'Date of birth' => $profileStudent['date_of_birth'] ?? '',
+                                            'Gender' => $profileStudent['gender'] ?? '',
+                                            'Nationality' => $profileStudent['nationality'] ?? '',
+                                            'Previous school' => $profileStudent['previous_school'] ?? '',
+                                        ],
+                                        'Class placement' => [
+                                            'Class' => $profileStudent['class_level'] ?? '',
+                                            'Stream' => $profileStudent['stream'] ?? '',
+                                            'Optional subject' => $profileStudent['optional_subject'] ?? '',
+                                            'Desired combination' => $profileStudent['desired_combination'] ?? '',
+                                        ],
+                                        'Parent / guardian' => [
+                                            'Name' => $profileStudent['guardian_name'] ?? '',
+                                            'Relationship' => $profileStudent['guardian_relationship'] ?? '',
+                                            'Phone' => $profileStudent['guardian_phone'] ?? '',
+                                            'Email' => $profileStudent['guardian_email'] ?? '',
+                                            'Address' => $profileStudent['guardian_address'] ?? '',
+                                            'Occupation' => $profileStudent['guardian_occupation'] ?? '',
+                                        ],
+                                        'Emergency & medical' => [
+                                            'Emergency contact' => $profileStudent['emergency_name'] ?? '',
+                                            'Emergency phone' => $profileStudent['emergency_phone'] ?? '',
+                                            'Medical notes' => $profileStudent['medical_notes'] ?? '',
+                                            'Registered' => $profileStudent['registered_at'] ?? '',
+                                        ],
+                                    ];
+                                ?>
+                                <article class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+                                    <div class="flex flex-col gap-4 border-b border-gray-100 bg-gray-50/80 p-5 sm:flex-row sm:items-center sm:justify-between">
+                                        <div class="flex min-w-0 items-center gap-4">
+                                            <?php if (!empty($profileStudent['profile_image_path'])): ?>
+                                                <img src="<?= htmlspecialchars((string)$profileStudent['profile_image_path'], ENT_QUOTES, 'UTF-8') ?>" alt="Profile of <?= htmlspecialchars((string)$profileStudent['full_name'], ENT_QUOTES, 'UTF-8') ?>" class="student-profile-avatar h-16 w-16 rounded-full border border-gray-200 object-cover">
+                                            <?php else: ?>
+                                                <div class="student-profile-avatar flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-gray-200 text-gray-500"><i data-lucide="user-round" class="h-7 w-7"></i></div>
+                                            <?php endif; ?>
+                                            <div class="min-w-0">
+                                                <div class="flex flex-wrap items-center gap-2">
+                                                    <h4 class="truncate text-lg font-black text-gray-900"><?= htmlspecialchars((string)$profileStudent['full_name'], ENT_QUOTES, 'UTF-8') ?></h4>
+                                                    <span class="rounded-full bg-green-100 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-green-800">Enrolled</span>
                                                 </div>
-                                            </td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                </tbody>
-                            </table>
+                                                <div class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-gray-600">
+                                                    <span><strong class="font-bold text-gray-800"><?= htmlspecialchars((string)($profileStudent['class_level'] ?? '—'), ENT_QUOTES, 'UTF-8') ?> / <?= htmlspecialchars((string)($profileStudent['stream'] ?? '—'), ENT_QUOTES, 'UTF-8') ?></strong></span>
+                                                    <span>Index number: <strong class="font-mono text-gray-900"><?= htmlspecialchars((string)($profileStudent['lin_number'] ?? '—'), ENT_QUOTES, 'UTF-8') ?></strong></span>
+                                                    <span>Guardian: <strong class="text-gray-900"><?= htmlspecialchars((string)($profileStudent['guardian_phone'] ?? 'Not provided'), ENT_QUOTES, 'UTF-8') ?></strong></span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <?php if (admin_has_permission('profiles')): ?>
+                                            <button type="button" onclick="openStudentProfileEditor(this)" data-student="<?= htmlspecialchars(json_encode($profileStudent, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES, 'UTF-8') ?>" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gray-900 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-gray-700">
+                                                <i data-lucide="pencil" class="h-4 w-4 text-amber-400"></i> Edit profile
+                                            </button>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class="grid grid-cols-1 gap-4 p-5 lg:grid-cols-2">
+                                        <?php foreach ($profileSections as $sectionTitle => $profileFields): ?>
+                                            <section class="rounded-xl border border-gray-100 bg-gray-50/70 p-4">
+                                                <h5 class="mb-4 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-green-900">
+                                                    <i data-lucide="circle-user-round" class="h-4 w-4 text-amber-600"></i>
+                                                    <?= htmlspecialchars($sectionTitle, ENT_QUOTES, 'UTF-8') ?>
+                                                </h5>
+                                                <dl class="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
+                                                    <?php foreach ($profileFields as $fieldLabel => $fieldValue): ?>
+                                                        <div class="<?= in_array($fieldLabel, ['Address', 'Medical notes'], true) ? 'sm:col-span-2' : '' ?>">
+                                                            <dt class="text-[10px] font-bold uppercase tracking-wide text-gray-500"><?= htmlspecialchars($fieldLabel, ENT_QUOTES, 'UTF-8') ?></dt>
+                                                            <dd class="mt-1 break-words text-sm font-medium text-gray-900 whitespace-pre-wrap"><?= htmlspecialchars((string)($fieldValue !== '' ? $fieldValue : 'Not provided'), ENT_QUOTES, 'UTF-8') ?></dd>
+                                                        </div>
+                                                    <?php endforeach; ?>
+                                                </dl>
+                                            </section>
+                                        <?php endforeach; ?>
+                                    </div>
+                                    <div class="flex flex-col gap-3 border-t border-gray-100 bg-white p-5 sm:flex-row sm:items-end sm:justify-between">
+                                        <div>
+                                            <p class="text-xs font-bold text-gray-800">Profile picture</p>
+                                            <p class="mt-1 text-[11px] text-gray-500">JPEG, PNG, or WebP up to 5 MB. The image is resized before saving.</p>
+                                        </div>
+                                        <form action="admin_upload_student_profile.php" method="post" enctype="multipart/form-data" class="student-profile-picture-form flex flex-wrap items-center gap-2">
+                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($studentProfilesCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                            <input type="hidden" name="student_id" value="<?= (int)$profileStudent['id'] ?>">
+                                            <input type="file" name="profile_picture" accept="image/jpeg,image/png,image/webp" required class="max-w-full text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-xs file:font-bold">
+                                            <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-green-800 px-4 py-2.5 text-xs font-bold text-white hover:bg-green-900">
+                                                <i data-lucide="save" class="h-3.5 w-3.5"></i> Save picture
+                                            </button>
+                                        </form>
+                                    </div>
+                                </article>
+                            <?php endforeach; ?>
                         </div>
                     <?php endif; ?>
                 </div>
             </div>
+
+            <?php if (admin_has_permission('profiles')): ?>
+                <div id="modal-edit-student-profile" class="fixed inset-0 z-50 hidden flex items-center justify-center overflow-hidden bg-black/70 p-3 backdrop-blur-sm sm:p-6">
+                    <div class="my-auto flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl">
+                        <div class="flex shrink-0 items-center justify-between border-b border-gray-100 px-5 py-4 sm:px-7">
+                            <div>
+                                <h3 class="text-lg font-black text-gray-900">Edit student profile</h3>
+                                <p class="mt-1 text-xs text-gray-500">Update student, placement, guardian, and emergency details.</p>
+                            </div>
+                            <button type="button" onclick="closeModal('modal-edit-student-profile')" aria-label="Close edit profile" class="rounded-lg p-2 text-gray-500 hover:bg-gray-100"><i data-lucide="x" class="h-5 w-5"></i></button>
+                        </div>
+                        <form id="student-profile-edit-form" action="admin_edit_student_profile.php" method="post" class="min-h-0 flex-grow overflow-y-auto">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($studentProfilesCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                            <input type="hidden" name="student_id" value="">
+                            <div class="grid grid-cols-1 gap-6 p-5 sm:grid-cols-2 sm:p-7 xl:grid-cols-3">
+                                <section class="space-y-4">
+                                    <h4 class="border-b border-gray-100 pb-2 text-xs font-extrabold uppercase tracking-wide text-amber-700">Student details</h4>
+                                    <label class="block text-xs font-bold text-gray-700">Full name<input name="full_name" required maxlength="150" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"></label>
+                                    <label class="block text-xs font-bold text-gray-700">Date of birth<input type="date" name="date_of_birth" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"></label>
+                                    <label class="block text-xs font-bold text-gray-700">Gender<select name="gender" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"><option value="">Not provided</option><option>Male</option><option>Female</option></select></label>
+                                    <label class="block text-xs font-bold text-gray-700">Nationality<input name="nationality" maxlength="100" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"></label>
+                                    <label class="block text-xs font-bold text-gray-700">Index number<input name="lin_number" required maxlength="30" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"></label>
+                                    <label class="block text-xs font-bold text-gray-700">Previous school<input name="previous_school" maxlength="150" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"></label>
+                                </section>
+                                <section class="space-y-4">
+                                    <h4 class="border-b border-gray-100 pb-2 text-xs font-extrabold uppercase tracking-wide text-amber-700">Class placement</h4>
+                                    <label class="block text-xs font-bold text-gray-700">Class<select name="class_level" required class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"><?php foreach (['Senior 1', 'Senior 2', 'Senior 3', 'Senior 4', 'Senior 5', 'Senior 6'] as $classOption): ?><option value="<?= htmlspecialchars($classOption, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($classOption, ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select></label>
+                                    <label class="block text-xs font-bold text-gray-700">Stream<input name="stream" maxlength="50" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"></label>
+                                    <label class="block text-xs font-bold text-gray-700">Optional subject<input name="optional_subject" maxlength="100" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"></label>
+                                    <label class="block text-xs font-bold text-gray-700">Desired combination<input name="desired_combination" maxlength="255" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"></label>
+                                </section>
+                                <section class="space-y-4">
+                                    <h4 class="border-b border-gray-100 pb-2 text-xs font-extrabold uppercase tracking-wide text-amber-700">Parent / guardian</h4>
+                                    <label class="block text-xs font-bold text-gray-700">Name<input name="guardian_name" required maxlength="150" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"></label>
+                                    <label class="block text-xs font-bold text-gray-700">Relationship<select name="guardian_relationship" required class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"><option value="">Select relationship</option><?php foreach (['Father', 'Mother', 'Uncle', 'Aunt', 'Sibling', 'Guardian', 'Other'] as $relationshipOption): ?><option value="<?= htmlspecialchars($relationshipOption, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($relationshipOption, ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select></label>
+                                    <label class="block text-xs font-bold text-gray-700">Phone<input name="guardian_phone" required maxlength="50" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"></label>
+                                    <label class="block text-xs font-bold text-gray-700">Email<input type="email" name="guardian_email" maxlength="255" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"></label>
+                                    <label class="block text-xs font-bold text-gray-700">Address<textarea name="guardian_address" maxlength="1000" rows="2" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"></textarea></label>
+                                    <label class="block text-xs font-bold text-gray-700">Occupation<input name="guardian_occupation" maxlength="100" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"></label>
+                                </section>
+                                <section class="space-y-4 sm:col-span-2 xl:col-span-3">
+                                    <h4 class="border-b border-gray-100 pb-2 text-xs font-extrabold uppercase tracking-wide text-amber-700">Emergency &amp; medical</h4>
+                                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                        <label class="block text-xs font-bold text-gray-700">Emergency contact name<input name="emergency_name" maxlength="150" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"></label>
+                                        <label class="block text-xs font-bold text-gray-700">Emergency phone<input name="emergency_phone" maxlength="50" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"></label>
+                                        <label class="block text-xs font-bold text-gray-700 sm:col-span-2">Medical notes<textarea name="medical_notes" maxlength="5000" rows="3" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"></textarea></label>
+                                    </div>
+                                </section>
+                            </div>
+                            <div class="flex shrink-0 flex-wrap justify-end gap-2 border-t border-gray-100 bg-gray-50 px-5 py-4 sm:px-7">
+                                <button type="button" onclick="closeModal('modal-edit-student-profile')" class="rounded-xl border border-gray-300 px-4 py-2.5 text-xs font-bold text-gray-700 hover:bg-white">Cancel</button>
+                                <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-green-800 px-5 py-2.5 text-xs font-bold text-white hover:bg-green-900"><i data-lucide="save" class="h-4 w-4"></i> Save profile</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            <?php endif; ?>
 
             <!-- TAB: SCHOOL FEES & BANK API INTEGRATION -->
             <div id="tab-admin-fees" class="admin-tab-content <?= $activeAdminTab === 'tab-admin-fees' ? '' : 'hidden' ?> space-y-6">
@@ -2409,6 +2510,30 @@ if (!empty($_SESSION['admin_flash'])) {
                     <?php endif; ?>
                 </div>
             </div>
+
+            <?php if (admin_has_permission('site_settings')): ?>
+                <div id="tab-admin-site-settings" class="admin-tab-content <?= $activeAdminTab === 'tab-admin-site-settings' ? '' : 'hidden' ?> space-y-6">
+                    <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-gray-100 max-w-3xl">
+                        <div class="mb-6 border-b border-gray-100 pb-4">
+                            <h3 class="text-xl font-black text-gray-900 flex items-center gap-2">
+                                <i data-lucide="megaphone" class="w-6 h-6 text-amber-600"></i> Site-Wide Banner
+                            </h3>
+                            <p class="text-sm text-gray-500 mt-2">This message appears above the navigation on the main website pages. Save it once to update the banner everywhere.</p>
+                        </div>
+                        <form action="admin_site_announcement_actions.php" method="post" class="space-y-4">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($siteAnnouncementCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                            <div>
+                                <label for="site-announcement" class="block text-xs font-bold text-gray-700 uppercase mb-1.5">Banner message</label>
+                                <textarea id="site-announcement" name="announcement" rows="3" maxlength="500" class="w-full px-4 py-3 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500" placeholder="Enter the message to show above the navigation"><?= htmlspecialchars($siteAnnouncement, ENT_QUOTES, 'UTF-8') ?></textarea>
+                                <p class="text-xs text-gray-500 mt-1.5">Up to 500 characters. Leave blank to hide the banner.</p>
+                            </div>
+                            <button type="submit" class="px-5 py-3 bg-gray-900 text-white font-bold rounded-xl text-sm hover:bg-gray-800 shadow flex items-center gap-2">
+                                <i data-lucide="save" class="w-4 h-4 text-amber-400"></i> Save Banner
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            <?php endif; ?>
 
             <!-- TAB 6: GALLERY -->
             <div id="tab-admin-gallery" class="admin-tab-content hidden space-y-6">
@@ -3799,41 +3924,7 @@ if (!empty($_SESSION['admin_flash'])) {
         </div>
     </div>
 
-    <!-- FOOTER -->
-    <footer class="bg-gray-900 text-white pt-12 pb-8 border-t-4 border-brand-gold mt-auto">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
-                <div>
-                    <h3 class="text-xl font-bold mb-3 flex items-center gap-2">
-                        <img src="thamani-logo.png" class="h-8 w-auto" alt="Logo" onerror="this.src='favicon.svg'">
-                        <span>Thamani High School</span>
-                    </h3>
-                    <p class="text-gray-300 text-xs leading-relaxed">Empowering the next generation of Ugandan leaders through excellence in education, culture, and character building.</p>
-                </div>
-                <div>
-                    <h3 class="text-base font-bold mb-3 text-amber-400">Quick Navigation</h3>
-                    <ul class="space-y-2 text-gray-300 text-xs font-medium">
-                        <li><button type="button" onclick="switchAdminTab('tab-admin-overview');" class="hover:text-amber-400 transition-colors">Admin Dashboard</button></li>
-                        <li><button type="button" onclick="switchAdminTab('tab-admin-teachers');" class="hover:text-amber-400 transition-colors">Teachers Roster</button></li>
-                        <li><button type="button" onclick="switchAdminTab('tab-admin-enrollment');" class="hover:text-amber-400 transition-colors">Student Enrollments</button></li>
-                        <li><button type="button" onclick="switchAdminTab('tab-admin-alumni');" class="hover:text-amber-400 transition-colors">Alumni Directory</button></li>
-                    </ul>
-                </div>
-                <div>
-                    <h3 class="text-base font-bold mb-3 text-amber-400">Contact Us</h3>
-                    <ul class="space-y-2 text-gray-300 text-xs">
-                        <li class="flex items-center gap-2"><i data-lucide="map-pin" class="w-4 h-4 text-amber-400"></i><span>Kakiri Main Campus, Wakiso District</span></li>
-                        <li class="flex items-center gap-2"><i data-lucide="phone" class="w-4 h-4 text-amber-400"></i><span>+256 414 123 456</span></li>
-                        <li class="flex items-center gap-2"><i data-lucide="mail" class="w-4 h-4 text-amber-400"></i><span>info@thamani.ac.ug</span></li>
-                    </ul>
-                </div>
-            </div>
-            <div class="pt-6 border-t border-gray-800 text-center text-gray-400 text-xs flex justify-between items-center">
-                <span>© 2026 Thamani High School. All rights reserved.</span>
-                <span>Admin Session · <?= htmlspecialchars($admin['admin_id']) ?></span>
-            </div>
-        </div>
-    </footer>
+    <?php require __DIR__ . '/site_footer.php'; ?>
 
     <script>
         lucide.createIcons();
@@ -3967,7 +4058,8 @@ if (!empty($_SESSION['admin_flash'])) {
                 'tab-admin-timetables',
                 'tab-admin-roster',
                 'tab-admin-reporting',
-                'tab-admin-sms'
+                'tab-admin-sms',
+                'tab-admin-site-settings'
             ];
 
             if (targetTab && validTabs.includes(targetTab)) {
@@ -4069,6 +4161,23 @@ if (!empty($_SESSION['admin_flash'])) {
         // ---------- Student Profile Modal ----------
         function esc(v) {
             return (v === null || v === undefined || v === '') ? '—' : String(v);
+        }
+
+        function openStudentProfileEditor(button) {
+            const profile = JSON.parse(button.getAttribute('data-student'));
+            const form = document.getElementById('student-profile-edit-form');
+            form.elements.namedItem('student_id').value = profile.id;
+            [
+                'full_name', 'date_of_birth', 'gender', 'nationality', 'lin_number',
+                'previous_school', 'class_level', 'stream', 'optional_subject', 'desired_combination',
+                'guardian_name', 'guardian_relationship', 'guardian_phone', 'guardian_email',
+                'guardian_address', 'guardian_occupation', 'emergency_name', 'emergency_phone',
+                'medical_notes'
+            ].forEach(fieldName => {
+                form.elements.namedItem(fieldName).value = profile[fieldName] || '';
+            });
+            openModal('modal-edit-student-profile');
+            lucide.createIcons();
         }
 
         function showStudentModal(s) {
