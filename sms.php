@@ -79,9 +79,10 @@ $_SESSION['sms_csrf_token'] = $csrfToken;
                     <input type="email" id="sms-bitlink-email" name="receipt_email" value="info@thamani.ac.ug" required class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm">
                 </label>
                 <div class="rounded-lg bg-gray-50 border border-gray-200 p-3.5 space-y-1 text-xs">
-                    <div class="flex justify-between text-gray-600"><span>SMS Subtotal</span><span id="sms-bitlink-sub" class="font-mono font-bold">UGX 30,000</span></div>
-                    <div class="flex justify-between text-gray-600"><span>Tax charges apply</span><span id="sms-bitlink-fee" class="font-mono font-bold">UGX 1,130</span></div>
-                    <div class="flex justify-between text-gray-900 font-black text-sm pt-1.5 border-t border-gray-200"><span>Total to Pay</span><span id="sms-bitlink-tot" class="font-mono text-orange-600">UGX 31,900</span></div>
+                    <div class="flex justify-between text-gray-600"><span>SMS Rate</span><span class="font-mono font-bold">UGX 40 per SMS</span></div>
+                    <div class="flex justify-between text-gray-600"><span>SMS Subtotal</span><span id="sms-bitlink-sub" class="font-mono font-bold">UGX 24,000</span></div>
+                    <div class="flex justify-between text-gray-600"><span>Collection / processing fees</span><span id="sms-bitlink-fee" class="font-mono font-bold">UGX 0</span></div>
+                    <div class="flex justify-between text-gray-900 font-black text-sm pt-1.5 border-t border-gray-200"><span>Total to Pay</span><span id="sms-bitlink-tot" class="font-mono text-orange-600">UGX 24,000</span></div>
                 </div>
                 <div class="flex items-center justify-between pt-1">
                     <span class="text-[11px] text-gray-400">Powered by <strong class="text-gray-700">bitlink pay</strong></span>
@@ -473,7 +474,7 @@ $_SESSION['sms_csrf_token'] = $csrfToken;
             });
         }
 
-        let smsPageWalletCfg = {unit_price_ugx: 35, collection_fee_percent: 3.0, thamani_receipt_email: 'info@thamani.ac.ug'};
+        let smsPageWalletCfg = {unit_price_ugx: 40, collection_fee_percent: 0, thamani_receipt_email: 'info@thamani.ac.ug'};
         let smsPagePollTimer = null;
         async function loadSmsPageWallet() {
             const d = await smsGet('get_sms_wallet');
@@ -486,9 +487,9 @@ $_SESSION['sms_csrf_token'] = $csrfToken;
         }
         function recalcSmsPageBitlink() {
             const units = Math.max(20, parseInt(document.getElementById('sms-bitlink-units').value || '600', 10) || 600);
-            const sub = units * Number(smsPageWalletCfg.unit_price_ugx || 35);
-            const coll = Math.round(sub * (Number(smsPageWalletCfg.collection_fee_percent || 3.0) / 100));
-            const clr = sub > 1000000 ? 2000 : (sub > 500000 ? 1000 : (sub > 60000 ? 800 : 500));
+            const sub = units * Number(smsPageWalletCfg.unit_price_ugx || 40);
+            const coll = 0;
+            const clr = 0;
             document.getElementById('sms-bitlink-sub').textContent = 'UGX ' + sub.toLocaleString();
             document.getElementById('sms-bitlink-fee').textContent = 'UGX ' + (coll + clr).toLocaleString();
             document.getElementById('sms-bitlink-tot').textContent = 'UGX ' + (sub + coll + clr).toLocaleString();

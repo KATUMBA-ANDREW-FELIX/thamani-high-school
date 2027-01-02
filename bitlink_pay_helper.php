@@ -38,8 +38,8 @@ if (!function_exists('bitlink_pay_env')) {
 
 if (!function_exists('bitlink_pay_config')) {
     function bitlink_pay_config(): array {
-        $unitPrice = max(1, (int)bitlink_pay_env('SMS_UNIT_PRICE_UGX', '35'));
-        $collPct   = (float)bitlink_pay_env('BITLINK_COLLECTION_FEE_PERCENT', '3.0');
+        $unitPrice = 40;
+        $collPct   = 0.0;
         $thamaniEmail = bitlink_pay_env('THAMANI_RECEIPT_EMAIL', 'info@thamani.ac.ug');
         $supportEmail = bitlink_pay_env('BITLINK_SUPPORT_EMAIL', 'felxkatumba4@gmail.com');
         $supportPhone = bitlink_pay_env('BITLINK_SUPPORT_PHONE', '0700126209');
@@ -51,10 +51,7 @@ if (!function_exists('bitlink_pay_config')) {
             'unit_price_ugx'         => $unitPrice,
             'collection_fee_percent' => $collPct,
             'clearing_fee_tiers'     => [
-                ['min_ugx' => 500,       'max_ugx' => 60000,   'fee_ugx' => 500],
-                ['min_ugx' => 60001,     'max_ugx' => 500000,  'fee_ugx' => 800],
-                ['min_ugx' => 500001,    'max_ugx' => 1000000, 'fee_ugx' => 1000],
-                ['min_ugx' => 1000001,   'max_ugx' => null,    'fee_ugx' => 2000],
+                ['min_ugx' => 1, 'max_ugx' => null, 'fee_ugx' => 0],
             ],
             'packages' => [
                 ['sms_units' => 300,  'label' => 'Starter Pack · 300 SMS'],
@@ -108,9 +105,8 @@ if (!function_exists('bitlink_pay_get_wallet_balance')) {
     function bitlink_pay_get_wallet_balance($db): int {
         $raw = thamani_get_setting($db, 'sms_credit_balance', '');
         if ($raw === '') {
-            // Initialize default school wallet with 250 starter SMS credits
-            thamani_set_setting($db, 'sms_credit_balance', '250');
-            return 250;
+            thamani_set_setting($db, 'sms_credit_balance', '0');
+            return 0;
         }
         return max(0, (int)$raw);
     }

@@ -78,6 +78,11 @@ function is_valid_ug_phone(string $phone): bool {
  *     'cost'       => int,        // SMS units consumed (0 on failure)
  * }
  */
+function egosms_credit_count(string $message): int {
+    $length = function_exists('mb_strlen') ? mb_strlen($message, 'UTF-8') : strlen($message);
+    return max(1, (int)ceil($length / 160));
+}
+
 function egosms_send($recipients, string $message, string $username, string $password, string $senderId = ''): array {
     // ── Validate cURL availability ──────────────────────────────────────────
     if (!function_exists('curl_init')) {
@@ -89,6 +94,7 @@ function egosms_send($recipients, string $message, string $username, string $pas
             'error'      => 'PHP cURL extension is required to send SMS. Please enable ext-curl on your server.',
             'tracking'   => '',
             'cost'       => 0,
+            'credit_count' => 0,
         ];
     }
 
@@ -118,6 +124,7 @@ function egosms_send($recipients, string $message, string $username, string $pas
             'error'      => 'No valid Ugandan phone numbers to send to. Numbers must be in the format 256XXXXXXXXX.',
             'tracking'   => '',
             'cost'       => 0,
+            'credit_count' => 0,
         ];
     }
 
@@ -186,6 +193,7 @@ function egosms_send($recipients, string $message, string $username, string $pas
             'error'      => 'Network error connecting to Ego SMS: ' . $curlErr,
             'tracking'   => '',
             'cost'       => 0,
+            'credit_count' => 0,
         ];
     }
 
@@ -206,6 +214,7 @@ function egosms_send($recipients, string $message, string $username, string $pas
             'error'      => '',
             'tracking'   => $decoded['MsgFollowUpUniqueCode'] ?? '',
             'cost'       => (int) ($decoded['Cost'] ?? 0),
+            'credit_count' => count($valid) * egosms_credit_count($message),
         ];
     }
 
@@ -285,6 +294,7 @@ function egosms_send_personalized(array $items, string $username, string $passwo
     $chunks = array_chunk($msgdata, 1000);
     $totalSent = 0;
     $totalCost = 0;
+    $totalCredits = 0;
     $lastRaw = '';
     $lastErr = '';
     $lastTracking = '';
@@ -335,6 +345,9 @@ function egosms_send_personalized(array $items, string $username, string $passwo
         if ($apiStatus === 'OK') {
             $totalSent += count($chunk);
             $totalCost += (int)($decoded['Cost'] ?? 0);
+            foreach ($chunk as $c) {
+                $totalCredits += egosms_credit_count((string)$c['message']);
+            }
             if (!empty($decoded['MsgFollowUpUniqueCode'])) {
                 $lastTracking = $decoded['MsgFollowUpUniqueCode'];
             }
@@ -352,6 +365,7 @@ function egosms_send_personalized(array $items, string $username, string $passwo
         'error'      => $totalSent > 0 ? '' : $lastErr,
         'tracking'   => $lastTracking,
         'cost'       => $totalCost,
+        'credit_count' => $totalCredits,
     ];
 }
 

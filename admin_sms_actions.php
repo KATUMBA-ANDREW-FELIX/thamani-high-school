@@ -410,11 +410,13 @@ if ($action === 'send_bulk_sms') {
     // Ego SMS max 1000 per request — chunk if needed
     $chunks   = array_chunk($phones, 1000);
     $totalSent = 0; $totalFailed = []; $lastRaw = ''; $lastError = ''; $lastTracking = ''; $totalCost = 0;
+    $totalCredits = 0;
     $overallOk = true;
 
     foreach ($chunks as $chunk) {
         $res2 = egosms_send($chunk, $message, $creds['username'], $creds['password']);
         $totalSent  += $res2['sent_count'];
+        $totalCredits += (int)($res2['credit_count'] ?? 0);
         $totalFailed = array_merge($totalFailed, $res2['failed'] ?? []);
         $lastRaw     = $res2['raw'];
         $totalCost  += (int)($res2['cost'] ?? 0);
@@ -439,8 +441,8 @@ if ($action === 'send_bulk_sms') {
     }
 
     log_sms_batch($db, $actorId, $actorRole, $totalSent, $catLabel, $message, $logStatus, $lastRaw ?: $lastError);
-    if ($totalSent > 0) {
-        bitlink_pay_adjust_wallet_balance($db, -$totalSent);
+    if ($totalCredits > 0) {
+        bitlink_pay_adjust_wallet_balance($db, -$totalCredits);
     }
 
     $failReason = $lastError !== '' ? $lastError : 'Check your Ego SMS credentials and account balance.';
@@ -505,6 +507,7 @@ if ($action === 'send_fee_reminder_sms') {
 
     $sentCount = 0;
     $skippedCount = 0;
+    $creditsUsed = 0;
     $lastError = '';
     $lastRaw = '';
     foreach ($targets as $t) {
@@ -529,6 +532,7 @@ if ($action === 'send_fee_reminder_sms') {
         $lastRaw = $res2['raw'];
         if ($res2['success']) {
             $sentCount++;
+            $creditsUsed += (int)($res2['credit_count'] ?? egosms_credit_count($msg));
         } else {
             $lastError = $res2['error'];
         }
@@ -536,8 +540,8 @@ if ($action === 'send_fee_reminder_sms') {
 
     $logStatus = $sentCount > 0 ? ($lastError === '' ? 'SUCCESS' : 'PARTIAL') : 'FAILED';
     log_sms_batch($db, $actorId, $actorRole, $sentCount, $studentId > 0 ? 'Fee Reminder (Single)' : 'Fee Reminders (Unpaid)', 'Automated school fees balance reminder', $logStatus, $lastRaw ?: $lastError);
-    if ($sentCount > 0) {
-        bitlink_pay_adjust_wallet_balance($db, -$sentCount);
+    if ($creditsUsed > 0) {
+        bitlink_pay_adjust_wallet_balance($db, -$creditsUsed);
     }
 
     echo json_encode([
@@ -863,8 +867,8 @@ if ($action === 'send_portal_credentials') {
         $logStatus,
         $sendRes['raw'] ?: $sendRes['error']
     );
-    if (!empty($sendRes['sent_count'])) {
-        bitlink_pay_adjust_wallet_balance($db, -(int)$sendRes['sent_count']);
+    if (!empty($sendRes['credit_count'])) {
+        bitlink_pay_adjust_wallet_balance($db, -(int)$sendRes['credit_count']);
     }
 
     echo json_encode([

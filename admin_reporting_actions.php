@@ -108,13 +108,14 @@ switch ($action) {
                 $smsMessage = "Thamani High School: {$title} results have been published. Please log in to the Parent/Student portal to view the report card.";
                 $creds = get_egosms_credentials($conn);
                 $sentCount = 0;
+                $creditsUsed = 0;
                 $smsError = '';
 
                 if (empty($phones)) {
                     $smsError = 'No valid guardian phone numbers were found for students in this report window.';
                 } elseif (empty($creds['username']) || empty($creds['password'])) {
                     $smsError = 'SMS credentials are not configured.';
-                } elseif (bitlink_pay_get_wallet_balance($conn) < count($phones)) {
+                } elseif (bitlink_pay_get_wallet_balance($conn) < (count($phones) * egosms_credit_count($smsMessage))) {
                     $smsError = 'SMS credits are insufficient for the selected parent recipients.';
                 } else {
                     $lastRaw = '';
@@ -122,6 +123,7 @@ switch ($action) {
                     foreach (array_chunk($phones, 1000) as $phoneChunk) {
                         $smsResult = egosms_send($phoneChunk, $smsMessage, $creds['username'], $creds['password']);
                         $sentCount += (int)$smsResult['sent_count'];
+                        $creditsUsed += (int)($smsResult['credit_count'] ?? 0);
                         $lastRaw = (string)$smsResult['raw'];
                         if (!$smsResult['success']) {
                             $lastStatus = $sentCount > 0 ? 'PARTIAL' : 'FAILED';
@@ -138,8 +140,8 @@ switch ($action) {
                         $sentCount === count($phones) ? 'SUCCESS' : $lastStatus,
                         $lastRaw
                     );
-                    if ($sentCount > 0) {
-                        bitlink_pay_adjust_wallet_balance($conn, -$sentCount);
+                    if ($creditsUsed > 0) {
+                        bitlink_pay_adjust_wallet_balance($conn, -$creditsUsed);
                     }
                 }
 

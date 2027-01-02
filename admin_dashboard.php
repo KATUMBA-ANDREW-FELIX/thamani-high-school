@@ -920,11 +920,13 @@ if (!empty($_SESSION['admin_flash'])) {
                     </div>
                     <div class="flex flex-wrap items-center gap-2.5">
                         <div id="sms-notice" class="hidden rounded-lg border px-4 py-2 text-sm max-w-sm" role="status" aria-live="polite"></div>
-                        <span class="rounded-xl bg-slate-900 text-white px-3.5 py-2 text-xs font-bold flex items-center gap-1.5 tabular-nums">
-                            <i data-lucide="message-circle" class="w-3.5 h-3.5 text-orange-400"></i>
-                            <span>SMS Credits:</span>
-                            <strong id="sms-dash-wallet-balance" class="text-orange-400">—</strong>
-                        </span>
+                        <div class="rounded-xl border-2 border-orange-500 bg-orange-50 px-4 py-2 flex items-center gap-2 tabular-nums" aria-live="polite">
+                            <i data-lucide="message-circle" class="w-5 h-5 text-orange-600"></i>
+                            <span class="text-xs font-black uppercase tracking-wide text-orange-950">SMS Balance</span>
+                            <strong id="sms-dash-wallet-balance" class="text-xl leading-none font-black text-orange-600">30</strong>
+                            <span class="text-xs font-bold text-orange-950">credits</span>
+                            <span class="text-[11px] font-semibold text-orange-900">(1 credit = up to 160 characters; 161–320 = 2 credits)</span>
+                        </div>
                         <button type="button" onclick="openBitlinkSmsTopupModal();" class="rounded-xl bg-orange-600 hover:bg-orange-500 text-white px-4 py-2 text-xs font-black transition flex items-center gap-1.5 shadow-sm">
                             <i data-lucide="plus-circle" class="w-4 h-4"></i> Buy More SMS · bitlink pay
                         </button>
@@ -980,17 +982,21 @@ if (!empty($_SESSION['admin_flash'])) {
                             </label>
 
                             <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-1.5 text-xs">
-                                <div class="flex justify-between text-slate-600">
-                                    <span>SMS Subtotal (<span id="bitlink-calc-units">600</span> SMS)</span>
-                                    <span id="bitlink-calc-subtotal" class="font-mono font-semibold">UGX 30,000</span>
+                                <div class="flex justify-between text-slate-700 font-bold">
+                                    <span>SMS Rate</span>
+                                    <span class="font-mono">UGX 40 per SMS</span>
                                 </div>
                                 <div class="flex justify-between text-slate-600">
-                                    <span>Processing &amp; transactional fees</span>
-                                    <span id="bitlink-calc-fees" class="font-mono font-semibold">UGX 1,900</span>
+                                    <span>SMS Subtotal (<span id="bitlink-calc-units">600</span> SMS)</span>
+                                    <span id="bitlink-calc-subtotal" class="font-mono font-semibold">UGX 24,000</span>
+                                </div>
+                                <div class="flex justify-between text-slate-600">
+                                    <span>Collection / processing fees</span>
+                                    <span id="bitlink-calc-fees" class="font-mono font-semibold">UGX 0</span>
                                 </div>
                                 <div class="flex justify-between text-slate-900 font-black text-sm pt-2 border-t border-slate-200">
                                     <span>Total to Pay</span>
-                                    <span id="bitlink-calc-total" class="font-mono text-orange-600">UGX 31,900</span>
+                                    <span id="bitlink-calc-total" class="font-mono text-orange-600">UGX 24,000</span>
                                 </div>
                             </div>
 
@@ -5730,7 +5736,7 @@ if (!empty($_SESSION['admin_flash'])) {
             });
 
             // ── Initial load: trigger when SMS tab is active ───────────────────
-            let bitlinkWalletCfg = {unit_price_ugx: 50, collection_fee_percent: 4.0, thamani_receipt_email: 'info@thamani.ac.ug'};
+            let bitlinkWalletCfg = {unit_price_ugx: 40, collection_fee_percent: 0, thamani_receipt_email: 'info@thamani.ac.ug'};
             let bitlinkPollTimer = null;
 
             async function dashLoadSmsWallet() {
@@ -5749,15 +5755,10 @@ if (!empty($_SESSION['admin_flash'])) {
 
             function recalcBitlinkTopup() {
                 const units = Math.max(20, parseInt(document.getElementById('bitlink-sms-units')?.value || '600', 10) || 600);
-                const unitPrice = Number(bitlinkWalletCfg.unit_price_ugx || 50);
+                const unitPrice = Number(bitlinkWalletCfg.unit_price_ugx || 40);
                 const subtotal = units * unitPrice;
-                const collFee = Math.round(subtotal * (Number(bitlinkWalletCfg.collection_fee_percent || 4.0) / 100));
-                let clearFee = 500;
-                if (subtotal > 1000000) clearFee = 2000;
-                else if (subtotal > 500000) clearFee = 1000;
-                else if (subtotal > 60000) clearFee = 800;
-                const procFees = collFee + clearFee;
-                const total = subtotal + procFees;
+                const procFees = 0;
+                const total = subtotal;
 
                 const uEl = document.getElementById('bitlink-calc-units');
                 const sEl = document.getElementById('bitlink-calc-subtotal');
