@@ -5,8 +5,6 @@ services:
       dockerfile: Dockerfile
     container_name: thamani_app
     restart: always
-    ports:
-      - "8080:80"
     volumes:
       - uploads_data:/var/www/html/uploads
       - calendar_docs_data:/var/www/html/calendar_docs
@@ -64,8 +62,6 @@ services:
       - POSTGRES_DB=${POSTGRES_DB:-thamani_postgress}
       - POSTGRES_USER=${POSTGRES_USER:-postgres}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-    ports:
-      - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./schema_pg.sql:/docker-entrypoint-initdb.d/schema_pg.sql
